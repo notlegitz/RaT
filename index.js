@@ -98,7 +98,7 @@ client.on('messageCreate', async message => {
     }
 
     // ==========================================
-    // 3. COMANDOS DE MÚSICA CON CLIENTE ANDROID PARA EVITAR BLOQUEOS
+    // 3. COMANDOS DE MÚSICA CON MULTI-CLIENTES (DEFAULT, IOS, ANDROID, WEB)
     // ==========================================
     
     if (content.startsWith('!play') || content.startsWith('!p ') || content.startsWith('!add') || content.startsWith('!q ')) {
@@ -135,8 +135,8 @@ client.on('messageCreate', async message => {
 
             const searchArg = isUrl ? targetQuery : `ytsearch1:${query}`;
 
-            // Obtener metadatos con el truco del cliente de Android
-            const jsonCommand = `yt-dlp "${searchArg}" --dump-json --no-check-certificates --no-warnings --prefer-free-formats --extractor-args "youtube:player_client=android,web" --user-agent "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
+            // Obtener metadatos con rotación inteligente de clientes
+            const jsonCommand = `yt-dlp "${searchArg}" --dump-json --no-check-certificates --no-warnings --prefer-free-formats --extractor-args "youtube:player_client=default,ios,android,web" --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
             
             let infoOutput;
             try {
@@ -192,8 +192,8 @@ client.on('messageCreate', async message => {
                 try {
                     serverQueue.textChannel.send(`📥 Descargando **${currentSong.title}**...`).catch(() => {});
 
-                    // Descarga de audio con el truco del cliente de Android
-                    const downloadCommand = `yt-dlp "${currentSong.url}" --extract-audio --audio-format mp3 -o "${currentSong.filePath}" --no-check-certificates --no-warnings --extractor-args "youtube:player_client=android,web" --user-agent "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
+                    // Descarga de audio con rotación inteligente de clientes
+                    const downloadCommand = `yt-dlp "${currentSong.url}" --extract-audio --audio-format mp3 -o "${currentSong.filePath}" --no-check-certificates --no-warnings --extractor-args "youtube:player_client=default,ios,android,web" --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
                     execSync(downloadCommand);
 
                     if (!fs.existsSync(currentSong.filePath)) {

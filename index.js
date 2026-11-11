@@ -98,7 +98,7 @@ client.on('messageCreate', async message => {
     }
 
     // ==========================================
-    // 3. COMANDOS DE MÚSICA CON RUTA DE FFMPEG EXPLÍCITA
+    // 3. COMANDOS DE MÚSICA CON RUTA DE FFMPEG EXPLÍCITA Y RUTA ABSOLUTA DE YT-DLP
     // ==========================================
     
     if (content.startsWith('!play') || content.startsWith('!p ') || content.startsWith('!add') || content.startsWith('!q ')) {
@@ -141,7 +141,7 @@ client.on('messageCreate', async message => {
                 noWarnings: true,
                 preferFreeFormats: true,
                 ffmpegLocation: ffmpegPath
-            }, { execPath: 'yt-dlp' });
+            }, { execPath: '/usr/local/bin/yt-dlp' });
 
             const videoData = infoOutput.entries ? infoOutput.entries[0] : infoOutput;
             if (!videoData) {
@@ -188,13 +188,13 @@ client.on('messageCreate', async message => {
                     serverQueue.textChannel.send(`📥 Descargando **${currentSong.title}**...`).catch(() => {});
 
                     await youtubedl(currentSong.url, {
-                extractAudio: true,
-                audioFormat: 'mp3',
-                output: currentSong.filePath,
-                noCheckCertificates: true,
-                noWarnings: true,
-                ffmpegLocation: ffmpegPath
-            }, { execPath: 'yt-dlp' });
+                        extractAudio: true,
+                        audioFormat: 'mp3',
+                        output: currentSong.filePath,
+                        noCheckCertificates: true,
+                        noWarnings: true,
+                        ffmpegLocation: ffmpegPath
+                    }, { execPath: '/usr/local/bin/yt-dlp' });
 
                     if (!fs.existsSync(currentSong.filePath)) {
                         throw new Error("El archivo de audio no se generó correctamente.");

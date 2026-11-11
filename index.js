@@ -136,7 +136,7 @@ client.on('messageCreate', async message => {
                 headers: {
                     'Accept': 'application/json',
                     'Content-Type': 'application/json',
-                    'User-Agent:': 'Mozilla/5.0'
+                    'User-Agent': 'Mozilla/5.0'
                 },
                 body: JSON.stringify({
                     url: targetUrl,

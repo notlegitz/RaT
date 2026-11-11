@@ -141,7 +141,7 @@ client.on('messageCreate', async message => {
                 noWarnings: true,
                 preferFreeFormats: true,
                 ffmpegLocation: ffmpegPath
-            });
+            }, { execPath: 'yt-dlp' });
 
             const videoData = infoOutput.entries ? infoOutput.entries[0] : infoOutput;
             if (!videoData) {
@@ -188,13 +188,13 @@ client.on('messageCreate', async message => {
                     serverQueue.textChannel.send(`📥 Descargando **${currentSong.title}**...`).catch(() => {});
 
                     await youtubedl(currentSong.url, {
-                        extractAudio: true,
-                        audioFormat: 'mp3',
-                        output: currentSong.filePath,
-                        noCheckCertificates: true,
-                        noWarnings: true,
-                        ffmpegLocation: ffmpegPath
-                    });
+                extractAudio: true,
+                audioFormat: 'mp3',
+                output: currentSong.filePath,
+                noCheckCertificates: true,
+                noWarnings: true,
+                ffmpegLocation: ffmpegPath
+            }, { execPath: 'yt-dlp' });
 
                     if (!fs.existsSync(currentSong.filePath)) {
                         throw new Error("El archivo de audio no se generó correctamente.");

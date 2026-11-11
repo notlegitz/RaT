@@ -66,7 +66,7 @@ client.on('messageCreate', async message => {
                 { top: `CUANDO ${keyword.toUpperCase()}`, bottom: "NADIE HACE NADA", template: "ds" },
                 { top: `YO: VOY A DESCANSAR 5 MINUTOS`, bottom: `TAMBIÉN YO HACIENDO ${keyword.toUpperCase()}:`, template: "drake" },
                 { top: `EL AMIGO QUE ES EXPERTO EN ${keyword.toUpperCase()}:`, bottom: "CONFÍA, YO SÉ LO QUE HAGO", template: "disastergirl" },
-                { top: `NADIE ABSOLUTAMENTE NADIE:`, bottom: `MI CEREBRO A LES 3 AM PENSANDO EN ${keyword.toUpperCase()}`, template: "ants" },
+                { top: `NADIE ABSOLUTAMENTE NADIE:`, bottom: `MI CEREBRO A LAS 3 AM PENSANDO EN ${keyword.toUpperCase()}`, template: "ants" },
                 { top: `CUANDO TE HABLAN DE ${keyword.toUpperCase()}`, bottom: "PROCEDO A IGNORAR", template: "crying-jordan" }
             ];
 
@@ -93,7 +93,7 @@ client.on('messageCreate', async message => {
     }
 
     // ==========================================
-    // 3. COMANDOS DE MÚSICA CON COBALT API (ESTABLE)
+    // 3. COMANDOS DE MÚSICA CON COBALT API (CON LIMPIEZA DE URLS)
     // ==========================================
     
     if (content.startsWith('!play') || content.startsWith('!p ') || content.startsWith('!add') || content.startsWith('!q ')) {
@@ -113,7 +113,21 @@ client.on('messageCreate', async message => {
             let serverQueue = musicQueues.get(message.guild.id);
             
             let targetUrl = query;
-            if (!query.startsWith('http://') && !query.startsWith('https://')) {
+            if (query.startsWith('http://') || query.startsWith('https://')) {
+                try {
+                    const parsed = new URL(query);
+                    if (parsed.hostname.includes('youtube.com') && parsed.searchParams.has('v')) {
+                        targetUrl = `https://www.youtube.com/watch?v=${parsed.searchParams.get('v')}`;
+                    } else if (parsed.hostname.includes('youtu.be')) {
+                        const videoId = parsed.pathname.slice(1).split('?')[0];
+                        if (videoId) {
+                            targetUrl = `https://www.youtube.com/watch?v=${videoId}`;
+                        }
+                    }
+                } catch (e) {
+                    // Si falla el parseo, se mantiene la original
+                }
+            } else {
                 targetUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
             }
 

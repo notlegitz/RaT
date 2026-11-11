@@ -26,8 +26,8 @@ const TOKEN = 'MTU2OTQzMTQ2Nzk4Mzg5NjY0Nw.GKDZis.ofpx3bI0AQb_b-Gn0LaxBjWr_9RPdoc
 
 const musicQueues = new Map();
 
-// Instancia estable de Cobalt API
-const COBALT_API_URL = 'https://co.wuk.sh/api/json';
+// Instancia oficial de Cobalt API
+const COBALT_API_URL = 'https://api.cobalt.tools/api/json';
 
 client.once('ready', async () => {
     console.log(`✅ ¡Bot encendido y conectado como ${client.user.tag}!`);
@@ -93,7 +93,7 @@ client.on('messageCreate', async message => {
     }
 
     // ==========================================
-    // 3. COMANDOS DE MÚSICA CON COBALT API (CON LIMPIEZA DE URLS)
+    // 3. COMANDOS DE MÚSICA CON COBALT API OFICIAL
     // ==========================================
     
     if (content.startsWith('!play') || content.startsWith('!p ') || content.startsWith('!add') || content.startsWith('!q ')) {
@@ -124,21 +124,19 @@ client.on('messageCreate', async message => {
                             targetUrl = `https://www.youtube.com/watch?v=${videoId}`;
                         }
                     }
-                } catch (e) {
-                    // Si falla el parseo, se mantiene la original
-                }
+                } catch (e) {}
             } else {
                 targetUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
             }
 
             message.channel.send(`🔍 Procesando enlace con Cobalt...`).catch(() => {});
 
-            // Petición POST a la API de Cobalt
             const response = await fetch(COBALT_API_URL, {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'User-Agent:': 'Mozilla/5.0'
                 },
                 body: JSON.stringify({
                     url: targetUrl,
@@ -147,6 +145,10 @@ client.on('messageCreate', async message => {
                     isAudioOnly: true
                 })
             });
+
+            if (!response.ok) {
+                throw new Error(`HTTP Error status: ${response.status}`);
+            }
 
             const textResponse = await response.text();
             let data;

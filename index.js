@@ -98,7 +98,7 @@ client.on('messageCreate', async message => {
     }
 
     // ==========================================
-    // 3. COMANDOS DE MÚSICA CON YOUTUBE-DL NATIVO Y LIMPIEZA DE URLS
+    // 3. COMANDOS DE MÚSICA CON CLIENTE ANDROID PARA EVITAR BLOQUEOS
     // ==========================================
     
     if (content.startsWith('!play') || content.startsWith('!p ') || content.startsWith('!add') || content.startsWith('!q ')) {
@@ -126,7 +126,6 @@ client.on('messageCreate', async message => {
                     isUrl = true;
                     const videoId = parsedUrl.searchParams.get('v') || query.split('youtu.be/')[1]?.split('?')[0];
                     if (videoId) {
-                        // Limpiamos la URL eliminando listas de reproducción (list=...) y parámetros de radio
                         targetQuery = `https://www.youtube.com/watch?v=${videoId}`;
                     }
                 }
@@ -136,8 +135,8 @@ client.on('messageCreate', async message => {
 
             const searchArg = isUrl ? targetQuery : `ytsearch1:${query}`;
 
-            // Obtener metadatos mediante comando del sistema yt-dlp con user-agent simulado
-            const jsonCommand = `yt-dlp "${searchArg}" --dump-json --no-check-certificates --no-warnings --prefer-free-formats --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
+            // Obtener metadatos con el truco del cliente de Android
+            const jsonCommand = `yt-dlp "${searchArg}" --dump-json --no-check-certificates --no-warnings --prefer-free-formats --extractor-args "youtube:player_client=android,web" --user-agent "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
             
             let infoOutput;
             try {
@@ -193,8 +192,8 @@ client.on('messageCreate', async message => {
                 try {
                     serverQueue.textChannel.send(`📥 Descargando **${currentSong.title}**...`).catch(() => {});
 
-                    // Descarga de audio mediante comando del sistema yt-dlp con user-agent simulado
-                    const downloadCommand = `yt-dlp "${currentSong.url}" --extract-audio --audio-format mp3 -o "${currentSong.filePath}" --no-check-certificates --no-warnings --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
+                    // Descarga de audio con el truco del cliente de Android
+                    const downloadCommand = `yt-dlp "${currentSong.url}" --extract-audio --audio-format mp3 -o "${currentSong.filePath}" --no-check-certificates --no-warnings --extractor-args "youtube:player_client=android,web" --user-agent "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
                     execSync(downloadCommand);
 
                     if (!fs.existsSync(currentSong.filePath)) {

@@ -98,7 +98,7 @@ client.on('messageCreate', async message => {
     }
 
     // ==========================================
-    // 3. COMANDOS DE MÚSICA CON YOUTUBE-DL NATIVO (CHILD_PROCESS)
+    // 3. COMANDOS DE MÚSICA CON YOUTUBE-DL NATIVO Y LIMPIEZA DE URLS
     // ==========================================
     
     if (content.startsWith('!play') || content.startsWith('!p ') || content.startsWith('!add') || content.startsWith('!q ')) {
@@ -126,6 +126,7 @@ client.on('messageCreate', async message => {
                     isUrl = true;
                     const videoId = parsedUrl.searchParams.get('v') || query.split('youtu.be/')[1]?.split('?')[0];
                     if (videoId) {
+                        // Limpiamos la URL eliminando listas de reproducción (list=...) y parámetros de radio
                         targetQuery = `https://www.youtube.com/watch?v=${videoId}`;
                     }
                 }
@@ -135,13 +136,12 @@ client.on('messageCreate', async message => {
 
             const searchArg = isUrl ? targetQuery : `ytsearch1:${query}`;
 
-            // Obtener metadatos mediante comando del sistema yt-dlp
-            const jsonCommand = `yt-dlp "${searchArg}" --dump-json --no-check-certificates --no-warnings --prefer-free-formats --ffmpeg-location "${ffmpegPath}"`;
+            // Obtener metadatos mediante comando del sistema yt-dlp con user-agent simulado
+            const jsonCommand = `yt-dlp "${searchArg}" --dump-json --no-check-certificates --no-warnings --prefer-free-formats --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
             
             let infoOutput;
             try {
                 const stdout = execSync(jsonCommand, { maxBuffer: 1024 * 1024 * 10 });
-                // yt-dlp con ytsearch puede devolver múltiples líneas JSON, tomamos la primera
                 const firstLine = stdout.toString().trim().split('\n')[0];
                 infoOutput = JSON.parse(firstLine);
             } catch (err) {
@@ -193,8 +193,8 @@ client.on('messageCreate', async message => {
                 try {
                     serverQueue.textChannel.send(`📥 Descargando **${currentSong.title}**...`).catch(() => {});
 
-                    // Descarga de audio mediante comando del sistema yt-dlp
-                    const downloadCommand = `yt-dlp "${currentSong.url}" --extract-audio --audio-format mp3 -o "${currentSong.filePath}" --no-check-certificates --no-warnings --ffmpeg-location "${ffmpegPath}"`;
+                    // Descarga de audio mediante comando del sistema yt-dlp con user-agent simulado
+                    const downloadCommand = `yt-dlp "${currentSong.url}" --extract-audio --audio-format mp3 -o "${currentSong.filePath}" --no-check-certificates --no-warnings --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
                     execSync(downloadCommand);
 
                     if (!fs.existsSync(currentSong.filePath)) {

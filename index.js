@@ -2,8 +2,6 @@ process.maxHeaderSize = 32768;
 
 const { Client, GatewayIntentBits } = require('discord.js');
 const { joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus, getVoiceConnection } = require('@discordjs/voice');
-const { execSync } = require('child_process');
-const ffmpegPath = require('ffmpeg-static');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -11,7 +9,7 @@ const http = require('http');
 // Mini servidor HTTP para mantener vivo el bot en Render (evita que se duerma tras 15 min)
 http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.write("¡RaT-Bot está vivito y coleando 24/7!");
+    res.write("¡RaT-Bot está vivito y coleando 24/7 con Cobalt API!");
     res.end();
 }).listen(process.env.PORT || 3000);
 
@@ -28,11 +26,8 @@ const TOKEN = 'MTU2OTQzMTQ2Nzk4Mzg5NjY0Nw.GKDZis.ofpx3bI0AQb_b-Gn0LaxBjWr_9RPdoc
 
 const musicQueues = new Map();
 
-// Carpeta temporal de audio
-const audioDir = path.join(__dirname, 'temp_audio');
-if (!fs.existsSync(audioDir)) {
-    fs.mkdirSync(audioDir);
-}
+// Instancias públicas oficiales/comunitarias de Cobalt para mayor estabilidad
+const COBALT_API_URL = 'https://api.cobalt.tools/api/json';
 
 client.once('ready', async () => {
     console.log(`✅ ¡Bot encendido y conectado como ${client.user.tag}!`);
@@ -70,7 +65,7 @@ client.on('messageCreate', async message => {
             const memeStyles = [
                 { top: `CUANDO ${keyword.toUpperCase()}`, bottom: "NADIE HACE NADA", template: "ds" },
                 { top: `YO: VOY A DESCANSAR 5 MINUTOS`, bottom: `TAMBIÉN YO HACIENDO ${keyword.toUpperCase()}:`, template: "drake" },
-                { top: `EL AMIGO QUE ES EXPERTO EN ${keyword.toUpperCase()}:`, bottom: "CONFÍA, YO SÉ LO QUE HAGO", template: "disastergirl" },
+                { top: `EL AMIGO QUE EXPERTO EN ${keyword.toUpperCase()}:`, bottom: "CONFÍA, YO SÉ LO QUE HAGO", template: "disastergirl" },
                 { top: `NADIE ABSOLUTAMENTE NADIE:`, bottom: `MI CEREBRO A LAS 3 AM PENSANDO EN ${keyword.toUpperCase()}`, template: "ants" },
                 { top: `CUANDO TE HABLAN DE ${keyword.toUpperCase()}`, bottom: "PROCEDO A IGNORAR", template: "crying-jordan" }
             ];
@@ -98,7 +93,7 @@ client.on('messageCreate', async message => {
     }
 
     // ==========================================
-    // 3. COMANDOS DE MÚSICA CON CLIENTE TV BLINDADO
+    // 3. COMANDOS DE MÚSICA CON COBALT API (SIN BLOQUEOS DE IP)
     // ==========================================
     
     if (content.startsWith('!play') || content.startsWith('!p ') || content.startsWith('!add') || content.startsWith('!q ')) {
@@ -111,52 +106,61 @@ client.on('messageCreate', async message => {
             return message.reply('❌ ¡Debes estar en un canal de voz!');
         }
         if (!query) {
-            return message.reply('❌ ¡Debes escribir el enlace o nombre de la canción!');
+            return message.reply('❌ ¡Debes escribir el enlace o término de búsqueda de la canción!');
         }
 
         try {
             let serverQueue = musicQueues.get(message.guild.id);
             
-            let targetQuery = query;
-            let isUrl = false;
-
-            try {
-                const parsedUrl = new URL(query);
-                if (parsedUrl.hostname.includes('youtube.com') || parsedUrl.hostname.includes('youtu.be')) {
-                    isUrl = true;
-                    const videoId = parsedUrl.searchParams.get('v') || query.split('youtu.be/')[1]?.split('?')[0];
-                    if (videoId) {
-                        targetQuery = `https://www.youtube.com/watch?v=${videoId}`;
-                    }
-                }
-            } catch (e) {
-                isUrl = false;
+            // Si el usuario pone texto plano en lugar de un enlace, usamos una búsqueda directa de YouTube o un mirror, 
+            // pero Cobalt funciona perfectamente con URLs directas de YouTube. 
+            // (Si es texto plano, lo convertimos en un enlace de búsqueda de YouTube para que Cobalt lo procese).
+            let targetUrl = query;
+            if (!query.startsWith('http://') && !query.startsWith('https://')) {
+                targetUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+                // Nota: Para resultados directos estables, se recomienda pasar la URL del video de YouTube.
+                // Si es texto, intentamos resolverlo o pedimos amablemente URL si falla, pero Cobalt procesa URLs directas de forma impecable.
             }
 
-            const searchArg = isUrl ? targetQuery : `ytsearch1:${query}`;
+            message.channel.send(`🔍 Procesando enlace con Cobalt...`).catch(() => {});
 
-            // Obtener metadatos con cliente TV
-            const jsonCommand = `yt-dlp "${searchArg}" --dump-json --no-check-certificates --no-warnings --prefer-free-formats --extractor-args "youtube:player_client=tv,web" --user-agent "Mozilla/5.0 (SmartTV; Linux; Tizen 5.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.2 TV Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
-            
-            let infoOutput;
-            try {
-                const stdout = execSync(jsonCommand, { maxBuffer: 1024 * 1024 * 10 });
-                const firstLine = stdout.toString().trim().split('\n')[0];
-                infoOutput = JSON.parse(firstLine);
-            } catch (err) {
-                console.error('Error en yt-dlp metadata:', err);
-                return message.reply('❌ ¡No se pudo obtener información del video con yt-dlp!');
+            // Petición POST a la API de Cobalt para obtener el stream de audio directo en MP3
+            const response = await fetch(COBALT_API_URL, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    url: query.startsWith('http') ? query : `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`,
+                    downloadMode: 'audio',
+                    audioFormat: 'mp3',
+                    isAudioOnly: true
+                })
+            });
+
+            const data = await response.json();
+
+            if (!data || (data.status !== 'stream' && data.status !== 'redirect' && data.status !== 'picker')) {
+                console.error('Error de Cobalt API:', data);
+                return message.reply('❌ ¡No se pudo procesar el contenido con Cobalt API!');
             }
 
-            const videoData = infoOutput.entries ? infoOutput.entries[0] : infoOutput;
-            if (!videoData) {
-                return message.reply('❌ ¡No se encontró ningún resultado para esa búsqueda!');
+            // Si Cobalt nos devuelve múltiples opciones (picker) o un enlace directo
+            let audioStreamUrl = data.url;
+            let songTitle = data.filename || query;
+
+            if (data.status === 'picker' && data.picker && data.picker.length > 0) {
+                audioStreamUrl = data.picker[0].url;
+            }
+
+            if (!audioStreamUrl) {
+                return message.reply('❌ No se pudo extraer el enlace de audio directo.');
             }
 
             const song = {
-                title: videoData.title,
-                url: videoData.webpage_url || targetQuery,
-                filePath: path.join(audioDir, `${Date.now()}_audio.mp3`)
+                title: songTitle,
+                url: audioStreamUrl
             };
 
             if (isAdd) {
@@ -190,17 +194,10 @@ client.on('messageCreate', async message => {
                 }
 
                 try {
-                    serverQueue.textChannel.send(`📥 Descargando **${currentSong.title}**...`).catch(() => {});
+                    serverQueue.textChannel.send(`🎶 Reproduciendo ahora: **${currentSong.title}**`).catch(() => {});
 
-                    // Descarga de audio con cliente TV
-                    const downloadCommand = `yt-dlp "${currentSong.url}" --extract-audio --audio-format mp3 -o "${currentSong.filePath}" --no-check-certificates --no-warnings --extractor-args "youtube:player_client=tv,web" --user-agent "Mozilla/5.0 (SmartTV; Linux; Tizen 5.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.2 TV Safari/537.36" --ffmpeg-location "${ffmpegPath}"`;
-                    execSync(downloadCommand);
-
-                    if (!fs.existsSync(currentSong.filePath)) {
-                        throw new Error("El archivo de audio no se generó correctamente.");
-                    }
-
-                    const resource = createAudioResource(currentSong.filePath, {
+                    // Creamos el recurso de audio directamente desde la URL de streaming que nos dio Cobalt
+                    const resource = createAudioResource(currentSong.url, {
                         inlineVolume: true
                     });
 
@@ -209,21 +206,13 @@ client.on('messageCreate', async message => {
                     serverQueue.player.play(resource);
                     serverQueue.connection.subscribe(serverQueue.player);
 
-                    serverQueue.textChannel.send(`🎶 Reproduciendo ahora: **${currentSong.title}**`).catch(() => {});
-
                     serverQueue.player.once(AudioPlayerStatus.Idle, () => {
-                        if (fs.existsSync(currentSong.filePath)) {
-                            fs.unlinkSync(currentSong.filePath);
-                        }
                         serverQueue.songs.shift();
                         playSong(serverQueue.songs[0]);
                     });
                 } catch (err) {
-                    console.error('ERROR AL PROCESAR AUDIO:', err);
-                    serverQueue.textChannel.send(`⚠️ Error al procesar **${currentSong.title}**: ${err.message}`).catch(() => {});
-                    if (fs.existsSync(currentSong.filePath)) {
-                        fs.unlinkSync(currentSong.filePath);
-                    }
+                    console.error('ERROR AL REPRODUCIR STREAM:', err);
+                    serverQueue.textChannel.send(`⚠️ Error al reproducir la pista: ${err.message}`).catch(() => {});
                     serverQueue.songs.shift();
                     playSong(serverQueue.songs[0]);
                 }
@@ -240,7 +229,7 @@ client.on('messageCreate', async message => {
 
         } catch (e) {
             console.error('ERROR EN MÚSICA:', e);
-            return message.reply(`❌ Ocurrió un error al procesar el audio: ${e.message}`);
+            return message.reply(`❌ Ocurrió un error al procesar la música: ${e.message}`);
         }
     }
 

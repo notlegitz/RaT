@@ -2,7 +2,7 @@ process.maxHeaderSize = 32768;
 
 const { Client, GatewayIntentBits } = require('discord.js');
 const { joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus, getVoiceConnection } = require('@discordjs/voice');
-const youtubedl = require('yt-dlp-exec');
+const { execSync } = require('child_process');
 const ffmpegPath = require('ffmpeg-static');
 const fs = require('fs');
 const path = require('path');
@@ -98,7 +98,7 @@ client.on('messageCreate', async message => {
     }
 
     // ==========================================
-    // 3. COMANDOS DE MÚSICA CON RUTA DE FFMPEG EXPLÍCITA Y RUTA ABSOLUTA DE YT-DLP
+    // 3. COMANDOS DE MÚSICA CON YOUTUBE-DL NATIVO (CHILD_PROCESS)
     // ==========================================
     
     if (content.startsWith('!play') || content.startsWith('!p ') || content.startsWith('!add') || content.startsWith('!q ')) {
@@ -135,13 +135,19 @@ client.on('messageCreate', async message => {
 
             const searchArg = isUrl ? targetQuery : `ytsearch1:${query}`;
 
-            const infoOutput = await youtubedl(searchArg, {
-                dumpJson: true,
-                noCheckCertificates: true,
-                noWarnings: true,
-                preferFreeFormats: true,
-                ffmpegLocation: ffmpegPath
-            }, { execPath: '/usr/local/bin/yt-dlp' });
+            // Obtener metadatos mediante comando del sistema yt-dlp
+            const jsonCommand = `yt-dlp "${searchArg}" --dump-json --no-check-certificates --no-warnings --prefer-free-formats --ffmpeg-location "${ffmpegPath}"`;
+            
+            let infoOutput;
+            try {
+                const stdout = execSync(jsonCommand, { maxBuffer: 1024 * 1024 * 10 });
+                // yt-dlp con ytsearch puede devolver múltiples líneas JSON, tomamos la primera
+                const firstLine = stdout.toString().trim().split('\n')[0];
+                infoOutput = JSON.parse(firstLine);
+            } catch (err) {
+                console.error('Error en yt-dlp metadata:', err);
+                return message.reply('❌ ¡No se pudo obtener información del video con yt-dlp!');
+            }
 
             const videoData = infoOutput.entries ? infoOutput.entries[0] : infoOutput;
             if (!videoData) {
@@ -187,14 +193,9 @@ client.on('messageCreate', async message => {
                 try {
                     serverQueue.textChannel.send(`📥 Descargando **${currentSong.title}**...`).catch(() => {});
 
-                    await youtubedl(currentSong.url, {
-                        extractAudio: true,
-                        audioFormat: 'mp3',
-                        output: currentSong.filePath,
-                        noCheckCertificates: true,
-                        noWarnings: true,
-                        ffmpegLocation: ffmpegPath
-                    }, { execPath: '/usr/local/bin/yt-dlp' });
+                    // Descarga de audio mediante comando del sistema yt-dlp
+                    const downloadCommand = `yt-dlp "${currentSong.url}" --extract-audio --audio-format mp3 -o "${currentSong.filePath}" --no-check-certificates --no-warnings --ffmpeg-location "${ffmpegPath}"`;
+                    execSync(downloadCommand);
 
                     if (!fs.existsSync(currentSong.filePath)) {
                         throw new Error("El archivo de audio no se generó correctamente.");

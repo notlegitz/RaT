@@ -315,7 +315,7 @@ client.on('messageCreate', async (message) => {
     }
 
     const lines = filtered
-      .slice(0, 20)
+      .slice(0, 60)
       .map(
         (item) =>
           `• \`${item.code}\` — ${item.reward || 'Recompensa'}${item.expires ? ` (${item.expires})` : ''}`
@@ -331,6 +331,17 @@ client.on('messageCreate', async (message) => {
       });
 
     return message.reply({ embeds: [embed] });
+  }
+
+  if (cmd === 'rata') {
+    const replies = [
+      'No me jodas, si estoy funcionando, vete a bañar.',
+      '¿Qué quieres, un café? Estoy vivo en Render y cargando builds, deja de picar teclas.',
+      'Aquí sigo en la alcantarilla. Si el Fog te anda mal no es mi culpa.',
+      'Sí jalo, we. Menos `!rata` y más meterte a la partida.',
+    ];
+    const pick = replies[Math.floor(Math.random() * replies.length)];
+    return message.reply(pick);
   }
 });
 

@@ -29,11 +29,11 @@ if (!token) {
   process.exit(1);
 }
 
-// --- Enlaces seguros de dbdbuilds.com (evita 404 en /survivor o /killer) ---
+// --- Enlaces de dbdbuilds.com (ajusta si /survivors o /killers te dan 404) ---
 const DBD_URLS = {
   root: 'https://www.dbdbuilds.com/',
-  survivor: 'https://www.dbdbuilds.com/',
-  killer: 'https://www.dbdbuilds.com/',
+  survivor: 'https://www.dbdbuilds.com/survivors',
+  killer: 'https://www.dbdbuilds.com/killers',
 };
 
 // --- Assets locales ---
@@ -143,7 +143,7 @@ client.on('messageCreate', async (message) => {
 
   if (cmd === 'dbdbuild') {
     if (!arg) {
-      return message.reply('Uso: `!dbdbuild <nombre>` (ej. `!dbdbuild Sable` o `!dbdbuild Hag`).');
+      return message.reply('Uso: `!dbdbuild <nombre>` (ej. `!dbdbuild Yui` o `!dbdbuild Hag`).');
     }
 
     const survivorMatch = findLocalAsset('survivors', arg);
@@ -157,12 +157,13 @@ client.on('messageCreate', async (message) => {
           ? DBD_URLS.survivor
           : DBD_URLS.root;
 
+    const queryLabel = chosen ? chosen.label : arg;
     const att = buildAttachment(chosen);
     const embed = new EmbedBuilder()
-      .setTitle(`Builds — ${chosen ? chosen.label : arg}`)
+      .setTitle(`Builds — ${queryLabel}`)
       .setURL(url)
       .setDescription(
-        `Abre [dbdbuilds.com](${url}) y busca **${chosen ? chosen.label : arg}** en el buscador de builds.`
+        `Abre [dbdbuilds.com](${url}) y escribe **${queryLabel}** en el buscador (la web no permite prefiltrar el buscador por enlace).`
       )
       .setFooter({ text: role ? `Catálogo local (${role})` : 'dbdbuilds.com' });
 
@@ -214,7 +215,7 @@ client.on('messageCreate', async (message) => {
 
   if (cmd === 'survivor') {
     if (!arg) {
-      return message.reply('Uso: `!survivor <nombre>` (ej. `!survivor Sable`).');
+      return message.reply('Uso: `!survivor <nombre>` (ej. `!survivor Yui`).');
     }
 
     const entry = findLocalAsset('survivors', arg);
@@ -227,7 +228,7 @@ client.on('messageCreate', async (message) => {
       .setTitle(`Survivor — ${entry.label}`)
       .setURL(DBD_URLS.survivor)
       .setDescription(
-        `Entra a [dbdbuilds.com](${DBD_URLS.survivor}) y filtra por **${entry.label}**.`
+        `Abre [dbdbuilds.com](${DBD_URLS.survivor}) y busca **${entry.label}** en el filtro.`
       )
       .setFooter({ text: 'assets/dbd/survivors' });
 
@@ -254,7 +255,7 @@ client.on('messageCreate', async (message) => {
       .setTitle(`Killer — ${entry.label}`)
       .setURL(DBD_URLS.killer)
       .setDescription(
-        `Entra a [dbdbuilds.com](${DBD_URLS.killer}) y filtra por **${entry.label}**.`
+        `Abre [dbdbuilds.com](${DBD_URLS.killer}) y busca **${entry.label}** en el filtro.`
       )
       .setFooter({ text: 'assets/dbd/killers' });
 

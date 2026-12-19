@@ -11,6 +11,14 @@ const server = http.createServer((req, res) => {
     res.end('¡RaT-Bot DBD activo 24/7!');
 });
 
+server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+        console.warn(`⚠️ El puerto ${PORT} ya está en uso; el bot continuará sin levantar un segundo servidor HTTP.`);
+    } else {
+        console.error('❌ Error del servidor HTTP:', err);
+    }
+});
+
 server.listen(PORT, () => {
     console.log(`🌐 Servidor HTTP escuchando en el puerto ${PORT}`);
 });
@@ -23,8 +31,11 @@ const client = new Client({
     ]
 });
 
-// Usa la variable de entorno DISCORD_TOKEN en Render; si no existe, cae al valor de respaldo
-const TOKEN = process.env.DISCORD_TOKEN || 'MTU2OTQzMTQ2Nzk4Mzg5NjY0Nw.GKDZis.ofpx3bI0AQb_b-Gn0LaxBjWr_9RPdocFOYg0Ho';
+const TOKEN = process.env.DISCORD_TOKEN;
+if (!TOKEN) {
+    console.error('❌ Falta la variable de entorno DISCORD_TOKEN. Configúrala en Render o en tu terminal antes de iniciar.');
+    process.exit(1);
+}
 
 // Base inicial de perks de Dead by Daylight (reemplaza `image` por URLs HTTPS directas y verificadas)
 const DBD_PERKS = {

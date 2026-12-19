@@ -45,6 +45,27 @@ const DBD_URLS = {
   killer: (name) => `https://dbdvault.com/killers/${toUrlSlug(name)}#builds`,
 };
 
+// --- Datos locales (códigos) ---
+const CODES_FILE = path.join(__dirname, 'data', 'codes.json');
+
+function loadLocalCodes() {
+  if (!fs.existsSync(CODES_FILE)) {
+    return { updatedAt: null, codes: [] };
+  }
+
+  try {
+    const raw = fs.readFileSync(CODES_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return {
+      updatedAt: parsed.updatedAt || null,
+      codes: Array.isArray(parsed.codes) ? parsed.codes : [],
+    };
+  } catch (err) {
+    console.error('Error al leer data/codes.json:', err.message);
+    return { updatedAt: null, codes: [] };
+  }
+}
+
 // --- Assets locales ---
 const DBD_DIR = path.join(__dirname, 'assets', 'dbd');
 const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif'];
@@ -272,6 +293,44 @@ client.on('messageCreate', async (message) => {
       embeds: [embed],
       files: att ? [att.attachment] : [],
     });
+  }
+
+  if (cmd === 'dbdcodes') {
+    const { updatedAt, codes } = loadLocalCodes();
+    if (!codes.length) {
+      return message.reply('No hay códigos cargados en `data/codes.json` ahora mismo.');
+    }
+
+    const needle = arg.toLowerCase();
+    const filtered = needle
+      ? codes.filter(
+          (c) =>
+            String(c.code || '').toLowerCase().includes(needle) ||
+            String(c.reward || '').toLowerCase().includes(needle)
+        )
+      : codes;
+
+    if (!filtered.length) {
+      return message.reply(`Sin códigos que coincidan con **${arg}**.`);
+    }
+
+    const lines = filtered
+      .slice(0, 20)
+      .map(
+        (item) =>
+          `• \`${item.code}\` — ${item.reward || 'Recompensa'}${item.expires ? ` (${item.expires})` : ''}`
+      );
+
+    const embed = new EmbedBuilder()
+      .setTitle('🎟️ Códigos de Dead by Daylight')
+      .setDescription(lines.join('\n'))
+      .setFooter({
+        text: updatedAt
+          ? `Actualizado: ${updatedAt} · Canjea en la tienda del juego`
+          : 'Canjea en la tienda del juego',
+      });
+
+    return message.reply({ embeds: [embed] });
   }
 });
 

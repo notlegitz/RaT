@@ -29,11 +29,13 @@ if (!token) {
   process.exit(1);
 }
 
-// --- Enlaces de dbdbuilds.com (ajusta si /survivors o /killers te dan 404) ---
+// --- Enlaces dinámicos de dbdbuilds.com ---
 const DBD_URLS = {
   root: 'https://www.dbdbuilds.com/',
-  survivor: 'https://www.dbdbuilds.com/survivors',
-  killer: 'https://www.dbdbuilds.com/killers',
+  survivor: (query) =>
+    `https://www.dbdbuilds.com/community-builds/survivor?search=${encodeURIComponent(query)}`,
+  killer: (query) =>
+    `https://www.dbdbuilds.com/community-builds/killer?search=${encodeURIComponent(query)}`,
 };
 
 // --- Assets locales ---
@@ -150,21 +152,19 @@ client.on('messageCreate', async (message) => {
     const killerMatch = findLocalAsset('killers', arg);
     const chosen = killerMatch || survivorMatch;
     const role = killerMatch ? 'killer' : survivorMatch ? 'survivor' : null;
+    const queryLabel = chosen ? chosen.label : arg;
     const url =
       role === 'killer'
-        ? DBD_URLS.killer
+        ? DBD_URLS.killer(queryLabel)
         : role === 'survivor'
-          ? DBD_URLS.survivor
+          ? DBD_URLS.survivor(queryLabel)
           : DBD_URLS.root;
 
-    const queryLabel = chosen ? chosen.label : arg;
     const att = buildAttachment(chosen);
     const embed = new EmbedBuilder()
       .setTitle(`Builds — ${queryLabel}`)
       .setURL(url)
-      .setDescription(
-        `Abre [dbdbuilds.com](${url}) y escribe **${queryLabel}** en el buscador (la web no permite prefiltrar el buscador por enlace).`
-      )
+      .setDescription(`Ver builds de **${queryLabel}** en [dbdbuilds.com](${url}).`)
       .setFooter({ text: role ? `Catálogo local (${role})` : 'dbdbuilds.com' });
 
     if (att) embed.setThumbnail(att.url);
@@ -219,17 +219,17 @@ client.on('messageCreate', async (message) => {
     }
 
     const entry = findLocalAsset('survivors', arg);
+    const queryLabel = entry ? entry.label : arg;
+    const url = DBD_URLS.survivor(queryLabel);
     if (!entry) {
-      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${DBD_URLS.survivor}`);
+      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${url}`);
     }
 
     const att = buildAttachment(entry);
     const embed = new EmbedBuilder()
       .setTitle(`Survivor — ${entry.label}`)
-      .setURL(DBD_URLS.survivor)
-      .setDescription(
-        `Abre [dbdbuilds.com](${DBD_URLS.survivor}) y busca **${entry.label}** en el filtro.`
-      )
+      .setURL(url)
+      .setDescription(`Ver builds de **${entry.label}** en [dbdbuilds.com](${url}).`)
       .setFooter({ text: 'assets/dbd/survivors' });
 
     if (att) embed.setImage(att.url);
@@ -246,17 +246,17 @@ client.on('messageCreate', async (message) => {
     }
 
     const entry = findLocalAsset('killers', arg);
+    const queryLabel = entry ? entry.label : arg;
+    const url = DBD_URLS.killer(queryLabel);
     if (!entry) {
-      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${DBD_URLS.killer}`);
+      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${url}`);
     }
 
     const att = buildAttachment(entry);
     const embed = new EmbedBuilder()
       .setTitle(`Killer — ${entry.label}`)
-      .setURL(DBD_URLS.killer)
-      .setDescription(
-        `Abre [dbdbuilds.com](${DBD_URLS.killer}) y busca **${entry.label}** en el filtro.`
-      )
+      .setURL(url)
+      .setDescription(`Ver builds de **${entry.label}** en [dbdbuilds.com](${url}).`)
       .setFooter({ text: 'assets/dbd/killers' });
 
     if (att) embed.setImage(att.url);

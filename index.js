@@ -29,13 +29,20 @@ if (!token) {
   process.exit(1);
 }
 
-// --- Enlaces dinámicos de dbdvault.com ---
+// --- Enlaces directos por personaje en dbdvault.com ---
+function toUrlSlug(str = '') {
+  return String(str)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 const DBD_URLS = {
   root: 'https://dbdvault.com/builds',
-  survivor: (query) =>
-    `https://dbdvault.com/builds?role=survivor&search=${encodeURIComponent(query)}`,
-  killer: (query) =>
-    `https://dbdvault.com/builds?role=killer&search=${encodeURIComponent(query)}`,
+  survivor: (name) => `https://dbdvault.com/survivors/${toUrlSlug(name)}#builds`,
+  killer: (name) => `https://dbdvault.com/killers/${toUrlSlug(name)}#builds`,
 };
 
 // --- Assets locales ---
@@ -145,7 +152,7 @@ client.on('messageCreate', async (message) => {
 
   if (cmd === 'dbdbuild') {
     if (!arg) {
-      return message.reply('Uso: `!dbdbuild <nombre>` (ej. `!dbdbuild Yui` o `!dbdbuild Hag`).');
+      return message.reply('Uso: `!dbdbuild <nombre>` (ej. `!dbdbuild Leon` o `!dbdbuild Hag`).');
     }
 
     const survivorMatch = findLocalAsset('survivors', arg);
@@ -215,7 +222,7 @@ client.on('messageCreate', async (message) => {
 
   if (cmd === 'survivor') {
     if (!arg) {
-      return message.reply('Uso: `!survivor <nombre>` (ej. `!survivor Yui`).');
+      return message.reply('Uso: `!survivor <nombre>` (ej. `!survivor Leon`).');
     }
 
     const entry = findLocalAsset('survivors', arg);

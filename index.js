@@ -135,15 +135,10 @@ client.on('messageCreate', async (message) => {
 
     const att = buildAttachment(chosen);
     const embed = new EmbedBuilder()
-      .setTitle(`Builds: ${chosen ? chosen.label : arg}`)
+      .setTitle(`Builds — ${chosen ? chosen.label : arg}`)
       .setURL(url)
-      .setDescription(
-        [
-          'dbdbuilds.com carga sus loadouts con Next.js/RSC y no expone HTML estático para `cheerio` en Render.',
-          `Revisa las builds actualizadas directamente en [dbdbuilds.com](${url}).`,
-        ].join('\n')
-      )
-      .setFooter({ text: role ? `Asset local: ${role}` : 'Sin asset local exacto' });
+      .setDescription(`Consulta las builds actualizadas en [dbdbuilds.com](${url}).`)
+      .setFooter({ text: role ? `Catálogo local (${role})` : 'dbdbuilds.com' });
 
     if (att) embed.setThumbnail(att.url);
 
@@ -156,9 +151,7 @@ client.on('messageCreate', async (message) => {
   if (cmd === 'perks') {
     const allPerks = listLocalAssets('perks');
     if (!allPerks.length) {
-      return message.reply(
-        'No hay iconos en `assets/dbd/perks`. Consulta la lista en https://www.dbdbuilds.com/'
-      );
+      return message.reply('Consulta las perks en https://www.dbdbuilds.com/');
     }
 
     const target = slugify(arg);
@@ -168,7 +161,7 @@ client.on('messageCreate', async (message) => {
 
     if (!matches.length) {
       return message.reply(
-        `No encontré iconos locales para **${arg}**. Revisa en https://www.dbdbuilds.com/`
+        `Sin coincidencias locales para **${arg}**. Revisa en https://www.dbdbuilds.com/`
       );
     }
 
@@ -180,10 +173,10 @@ client.on('messageCreate', async (message) => {
       .join('\n');
 
     const embed = new EmbedBuilder()
-      .setTitle(arg ? `Perks locales: ${arg}` : 'Perks locales disponibles')
+      .setTitle(arg ? `Perks — ${arg}` : 'Perks')
       .setURL('https://www.dbdbuilds.com/')
-      .setDescription(`${preview}\n\nDetalles y builds en [dbdbuilds.com](https://www.dbdbuilds.com/).`)
-      .setFooter({ text: `Total coincidencia: ${matches.length}` });
+      .setDescription(`${preview}\n\nMás detalles en [dbdbuilds.com](https://www.dbdbuilds.com/).`)
+      .setFooter({ text: `${matches.length} coincidencia(s)` });
 
     if (att) embed.setThumbnail(att.url);
 
@@ -201,17 +194,15 @@ client.on('messageCreate', async (message) => {
     const entry = findLocalAsset('survivors', arg);
     const url = 'https://www.dbdbuilds.com/survivor';
     if (!entry) {
-      return message.reply(
-        `No tengo retrato local para **${arg}** en \`assets/dbd/survivors\`. Revisa en ${url}`
-      );
+      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${url}`);
     }
 
     const att = buildAttachment(entry);
     const embed = new EmbedBuilder()
-      .setTitle(`Survivor: ${entry.label}`)
+      .setTitle(`Survivor — ${entry.label}`)
       .setURL(url)
-      .setDescription(`Builds y loadouts en [dbdbuilds.com/survivor](${url}).`)
-      .setFooter({ text: 'Fuente: assets/dbd/survivors' });
+      .setDescription(`Builds en [dbdbuilds.com/survivor](${url}).`)
+      .setFooter({ text: 'assets/dbd/survivors' });
 
     if (att) embed.setImage(att.url);
 
@@ -229,17 +220,15 @@ client.on('messageCreate', async (message) => {
     const entry = findLocalAsset('killers', arg);
     const url = 'https://www.dbdbuilds.com/killer';
     if (!entry) {
-      return message.reply(
-        `No tengo retrato local para **${arg}** en \`assets/dbd/killers\`. Revisa en ${url}`
-      );
+      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${url}`);
     }
 
     const att = buildAttachment(entry);
     const embed = new EmbedBuilder()
-      .setTitle(`Killer: ${entry.label}`)
+      .setTitle(`Killer — ${entry.label}`)
       .setURL(url)
-      .setDescription(`Builds y loadouts en [dbdbuilds.com/killer](${url}).`)
-      .setFooter({ text: 'Fuente: assets/dbd/killers' });
+      .setDescription(`Builds en [dbdbuilds.com/killer](${url}).`)
+      .setFooter({ text: 'assets/dbd/killers' });
 
     if (att) embed.setImage(att.url);
 

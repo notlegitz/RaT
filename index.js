@@ -88,6 +88,22 @@ function buildAttachment(entry) {
   };
 }
 
+// --- Deduplicación de mensajes en memoria ---
+const seenMessages = new Map();
+const SEEN_TTL_MS = 60_000;
+
+function markMessageSeen(id) {
+  const now = Date.now();
+  if (seenMessages.size > 500) {
+    for (const [k, ts] of seenMessages.entries()) {
+      if (now - ts > SEEN_TTL_MS) seenMessages.delete(k);
+    }
+  }
+  if (seenMessages.has(id)) return false;
+  seenMessages.set(id, now);
+  return true;
+}
+
 // --- Cliente Discord ---
 const client = new Client({
   intents: [
@@ -109,6 +125,7 @@ client.once('clientReady', (c) => {
 client.on('messageCreate', async (message) => {
   if (message.author.bot) return;
   if (!message.content.startsWith('!')) return;
+  if (!markMessageSeen(message.id)) return;
 
   const withoutPrefix = message.content.slice(1).trim();
   const spaceIdx = withoutPrefix.indexOf(' ');

@@ -29,13 +29,13 @@ if (!token) {
   process.exit(1);
 }
 
-// --- Enlaces dinámicos de dbdbuilds.com ---
+// --- Enlaces dinámicos de dbdvault.com ---
 const DBD_URLS = {
-  root: 'https://www.dbdbuilds.com/',
+  root: 'https://dbdvault.com/builds',
   survivor: (query) =>
-    `https://www.dbdbuilds.com/community-builds/survivor?search=${encodeURIComponent(query)}`,
+    `https://dbdvault.com/builds?role=survivor&search=${encodeURIComponent(query)}`,
   killer: (query) =>
-    `https://www.dbdbuilds.com/community-builds/killer?search=${encodeURIComponent(query)}`,
+    `https://dbdvault.com/builds?role=killer&search=${encodeURIComponent(query)}`,
 };
 
 // --- Assets locales ---
@@ -164,8 +164,8 @@ client.on('messageCreate', async (message) => {
     const embed = new EmbedBuilder()
       .setTitle(`Builds — ${queryLabel}`)
       .setURL(url)
-      .setDescription(`Ver builds de **${queryLabel}** en [dbdbuilds.com](${url}).`)
-      .setFooter({ text: role ? `Catálogo local (${role})` : 'dbdbuilds.com' });
+      .setDescription(`Ver builds de **${queryLabel}** en [dbdvault.com](${url}).`)
+      .setFooter({ text: role ? `Catálogo local (${role})` : 'dbdvault.com' });
 
     if (att) embed.setThumbnail(att.url);
 
@@ -202,7 +202,7 @@ client.on('messageCreate', async (message) => {
     const embed = new EmbedBuilder()
       .setTitle(arg ? `Perks — ${arg}` : 'Perks')
       .setURL(DBD_URLS.root)
-      .setDescription(`${preview}\n\nMás detalles en [dbdbuilds.com](${DBD_URLS.root}).`)
+      .setDescription(`${preview}\n\nMás detalles en [dbdvault.com](${DBD_URLS.root}).`)
       .setFooter({ text: `${matches.length} coincidencia(s)` });
 
     if (att) embed.setThumbnail(att.url);
@@ -229,7 +229,7 @@ client.on('messageCreate', async (message) => {
     const embed = new EmbedBuilder()
       .setTitle(`Survivor — ${entry.label}`)
       .setURL(url)
-      .setDescription(`Ver builds de **${entry.label}** en [dbdbuilds.com](${url}).`)
+      .setDescription(`Ver builds de **${entry.label}** en [dbdvault.com](${url}).`)
       .setFooter({ text: 'assets/dbd/survivors' });
 
     if (att) embed.setImage(att.url);
@@ -256,7 +256,7 @@ client.on('messageCreate', async (message) => {
     const embed = new EmbedBuilder()
       .setTitle(`Killer — ${entry.label}`)
       .setURL(url)
-      .setDescription(`Ver builds de **${entry.label}** en [dbdbuilds.com](${url}).`)
+      .setDescription(`Ver builds de **${entry.label}** en [dbdvault.com](${url}).`)
       .setFooter({ text: 'assets/dbd/killers' });
 
     if (att) embed.setImage(att.url);

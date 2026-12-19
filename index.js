@@ -29,6 +29,13 @@ if (!token) {
   process.exit(1);
 }
 
+// --- Enlaces seguros de dbdbuilds.com (evita 404 en /survivor o /killer) ---
+const DBD_URLS = {
+  root: 'https://www.dbdbuilds.com/',
+  survivor: 'https://www.dbdbuilds.com/',
+  killer: 'https://www.dbdbuilds.com/',
+};
+
 // --- Assets locales ---
 const DBD_DIR = path.join(__dirname, 'assets', 'dbd');
 const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif'];
@@ -145,16 +152,18 @@ client.on('messageCreate', async (message) => {
     const role = killerMatch ? 'killer' : survivorMatch ? 'survivor' : null;
     const url =
       role === 'killer'
-        ? 'https://www.dbdbuilds.com/killer'
+        ? DBD_URLS.killer
         : role === 'survivor'
-          ? 'https://www.dbdbuilds.com/survivor'
-          : 'https://www.dbdbuilds.com/';
+          ? DBD_URLS.survivor
+          : DBD_URLS.root;
 
     const att = buildAttachment(chosen);
     const embed = new EmbedBuilder()
       .setTitle(`Builds — ${chosen ? chosen.label : arg}`)
       .setURL(url)
-      .setDescription(`Consulta las builds actualizadas en [dbdbuilds.com](${url}).`)
+      .setDescription(
+        `Abre [dbdbuilds.com](${url}) y busca **${chosen ? chosen.label : arg}** en el buscador de builds.`
+      )
       .setFooter({ text: role ? `Catálogo local (${role})` : 'dbdbuilds.com' });
 
     if (att) embed.setThumbnail(att.url);
@@ -168,7 +177,7 @@ client.on('messageCreate', async (message) => {
   if (cmd === 'perks') {
     const allPerks = listLocalAssets('perks');
     if (!allPerks.length) {
-      return message.reply('Consulta las perks en https://www.dbdbuilds.com/');
+      return message.reply(`Consulta las perks en ${DBD_URLS.root}`);
     }
 
     const target = slugify(arg);
@@ -178,7 +187,7 @@ client.on('messageCreate', async (message) => {
 
     if (!matches.length) {
       return message.reply(
-        `Sin coincidencias locales para **${arg}**. Revisa en https://www.dbdbuilds.com/`
+        `Sin coincidencias locales para **${arg}**. Revisa en ${DBD_URLS.root}`
       );
     }
 
@@ -191,8 +200,8 @@ client.on('messageCreate', async (message) => {
 
     const embed = new EmbedBuilder()
       .setTitle(arg ? `Perks — ${arg}` : 'Perks')
-      .setURL('https://www.dbdbuilds.com/')
-      .setDescription(`${preview}\n\nMás detalles en [dbdbuilds.com](https://www.dbdbuilds.com/).`)
+      .setURL(DBD_URLS.root)
+      .setDescription(`${preview}\n\nMás detalles en [dbdbuilds.com](${DBD_URLS.root}).`)
       .setFooter({ text: `${matches.length} coincidencia(s)` });
 
     if (att) embed.setThumbnail(att.url);
@@ -209,16 +218,17 @@ client.on('messageCreate', async (message) => {
     }
 
     const entry = findLocalAsset('survivors', arg);
-    const url = 'https://www.dbdbuilds.com/survivor';
     if (!entry) {
-      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${url}`);
+      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${DBD_URLS.survivor}`);
     }
 
     const att = buildAttachment(entry);
     const embed = new EmbedBuilder()
       .setTitle(`Survivor — ${entry.label}`)
-      .setURL(url)
-      .setDescription(`Builds en [dbdbuilds.com/survivor](${url}).`)
+      .setURL(DBD_URLS.survivor)
+      .setDescription(
+        `Entra a [dbdbuilds.com](${DBD_URLS.survivor}) y filtra por **${entry.label}**.`
+      )
       .setFooter({ text: 'assets/dbd/survivors' });
 
     if (att) embed.setImage(att.url);
@@ -235,16 +245,17 @@ client.on('messageCreate', async (message) => {
     }
 
     const entry = findLocalAsset('killers', arg);
-    const url = 'https://www.dbdbuilds.com/killer';
     if (!entry) {
-      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${url}`);
+      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${DBD_URLS.killer}`);
     }
 
     const att = buildAttachment(entry);
     const embed = new EmbedBuilder()
       .setTitle(`Killer — ${entry.label}`)
-      .setURL(url)
-      .setDescription(`Builds en [dbdbuilds.com/killer](${url}).`)
+      .setURL(DBD_URLS.killer)
+      .setDescription(
+        `Entra a [dbdbuilds.com](${DBD_URLS.killer}) y filtra por **${entry.label}**.`
+      )
       .setFooter({ text: 'assets/dbd/killers' });
 
     if (att) embed.setImage(att.url);

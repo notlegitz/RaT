@@ -1,0 +1,42 @@
+[
+  {
+    "id": "gen-1",
+    "name": "Gen Rush Clásico",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "motores"],
+    "perks": ["Déjà Vu", "Demuestra tu Valía", "Hiperconcentración", "Apostar"],
+    "note": "Velocidad máxima de reparación y lectura de motores."
+  },
+  {
+    "id": "gen-2",
+    "name": "Solo Gen Rush",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "solo"],
+    "perks": ["Déjà Vu", "Resiliencia", "Construcción Duradera", "Clarividencia"],
+    "note": "Pensada para hacer motores sin depender del equipo."
+  },
+  {
+    "id": "gen-3",
+    "name": "ToolBox Rush",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "motores"],
+    "perks": ["Construcción Duradera", "Manitas", "Hiperconcentración", "Sabiduría de la Niebla"],
+    "note": "Exprimiendo cajas de herramientas al máximo."
+  },
+  {
+    "id": "gen-4",
+    "name": "Safe Gen Pressure",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "solo"],
+    "perks": ["Déjà Vu", "Fuera de Registro", "Resiliencia", "Exceso de Celo"],
+    "note": "Presión de motores con protección tras el desenganche."
+  },
+  {
+    "id": "gen-5",
+    "name": "Skill Check Engine",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "motores"],
+    "perks": ["Hiperconcentración", "Apostar", "Vía Rápida", "Déjà Vu"],
+    "note": "Acumula fichas en pruebas de habilidad grandes."
+  }
+]

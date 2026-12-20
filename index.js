@@ -69,6 +69,12 @@ function loadJsonSafe(relativePath, fallback) {
   }
 }
 
+function loadBuildsData() {
+  const esp = loadJsonSafe('data/buildsesp.json', null);
+  if (Array.isArray(esp)) return esp;
+  return loadJsonSafe('data/builds.json', []);
+}
+
 function findLocalAsset(subfolder, query) {
   const dir = path.join(__dirname, 'assets', 'dbd', subfolder);
   if (!fs.existsSync(dir)) return null;
@@ -82,6 +88,61 @@ function findLocalAsset(subfolder, query) {
 
   const partial = files.find((f) => normalize(path.parse(f).name).includes(target));
   return partial ? path.join(dir, partial) : null;
+}
+
+// ==========================================
+// Diccionario ES -> EN de perks (para subtexto)
+// ==========================================
+const PERK_ES_TO_EN = {
+  'deja vu': 'Deja Vu',
+  'demuestra tu valia': 'Prove Thyself',
+  'hiperconcentracion': 'Hyperfocus',
+  'apostar': 'Stake Out',
+  'resiliencia': 'Resilience',
+  'construccion duradera': 'Built to Last',
+  'clarividencia': 'Visionary',
+  'manitas': 'Streetwise',
+  'sabiduria de la niebla': 'Fogwise',
+  'fuera de registro': 'Off the Record',
+  'exceso de celo': 'Overzealous',
+  'via rapida': 'Fast Track',
+  'mejor juntos': 'Better Together',
+  'ventanas de oportunidad': 'Windows of Opportunity',
+  'agilidad': 'Lithe',
+  'aterrizaje equilibrado': 'Balanced Landing',
+  'adrenalina': 'Adrenaline',
+  'golpe decisivo': 'Decisive Strike',
+  'destreza': 'Finesse',
+  'carrera explosiva': 'Sprint Burst',
+  'vigilancia': 'Vigil',
+  'inquebrantable': 'Unbreakable',
+  'dead hard': 'Dead Hard',
+  'peso ligero': 'Lightweight',
+  'evasion urbana': 'Urban Evasion',
+  'espiritu calmado': 'Calm Spirit',
+  'voluntad de hierro': 'Iron Will',
+  'rapido y silencioso': 'Quick & Quiet',
+  'de frente': 'Head On',
+  'engano': 'Deception',
+  'estrella de la suerte': 'Lucky Star',
+  'nos hara salir adelante': "We'll Make It",
+  'conocimiento botanico': 'Botany Knowledge',
+  'medidas desesperadas': 'Desperate Measures',
+  'empatia': 'Empathy',
+  'intervencion corrupta': 'Corrupt Intervention',
+  'azote: resonancia del dolor': 'Scourge Hook: Pain Resonance',
+  'estalla la comadreja': 'Pop Goes the Weasel',
+  'callejon sin salida': 'Deadlock',
+  'desarmar': 'Bamboozle',
+  'guardar lo mejor para el final': 'Save the Best for Last',
+  'agitacion': 'Agitation',
+};
+
+function getPerkEnglish(perkEs, build, idx) {
+  if (Array.isArray(build?.perksEn) && build.perksEn[idx]) {
+    return build.perksEn[idx];
+  }
+  return PERK_ES_TO_EN[normalize(perkEs)] || null;
 }
 
 // ==========================================
@@ -135,14 +196,16 @@ function resolveArchetypeQuery(raw = '') {
 }
 
 function getMatchingBuilds(queryText, roleFilter) {
-  const builds = loadJsonSafe('data/builds.json', []);
+  const builds = loadBuildsData();
   const q = resolveArchetypeQuery(queryText);
 
   return builds.filter((b) => {
     if (roleFilter && b.role !== roleFilter) return false;
     if (!q) return true;
+    const perksEs = b.perks || [];
+    const perksEn = perksEs.map((p, i) => getPerkEnglish(p, b, i)).filter(Boolean);
     const archs = (b.archetypes || []).map((a) => normalize(a));
-    const haystack = normalize([b.name, b.note, ...(b.perks || []), ...archs].join(' '));
+    const haystack = normalize([b.name, b.note, ...perksEs, ...perksEn, ...archs].join(' '));
     return archs.some((a) => a.includes(q) || q.includes(a)) || haystack.includes(q);
   });
 }
@@ -163,8 +226,22 @@ function buildBuildsEmbed({ queryLabel, roleFilter, items, page }) {
 
   const lines = slice.map((b, idx) => {
     const n = safePage * BUILDS_PAGE_SIZE + idx + 1;
-    const perks = (b.perks || []).join(' · ');
-    return `**${n}. ${b.name}** *(${b.role})*\nPerks: \`${perks}\`\n${b.note || ''}`.trim();
+    const perksEs = b.perks || [];
+    const perksEn = perksEs.map((p, i) => getPerkEnglish(p, b, i) || p);
+    const roleTag = b.role === 'killer' ? 'Killer' : 'Survivor';
+
+    const esLine = perksEs.length ? `**${perksEs.join(' · ')}**` : '*Sin perks*';
+    const enLine = perksEn.length ? `-# EN: ${perksEn.join(' · ')}` : '';
+    const noteLine = b.note ? `-# ${b.note}` : '';
+
+    return [
+      `**${n}. ${b.name}** · *${roleTag}*`,
+      esLine,
+      enLine,
+      noteLine,
+    ]
+      .filter(Boolean)
+      .join('\n');
   });
 
   const embed = new EmbedBuilder()
@@ -305,7 +382,7 @@ client.on('messageCreate', async (message) => {
           .setColor(roleFilter === 'killer' ? 15158332 : 3447003)
           .setTitle(`🔎 Sin builds locales para "${rawArgs || 'filtro'}"`)
           .setDescription(
-            'No encontré coincidencias en `data/builds.json`. Prueba con `gen rush`, `loop`, `chase`, `stealth`, `heal` o `meta`, o abre **DBD Vault**.'
+            'No encontré coincidencias en `data/buildsesp.json`. Prueba con `gen rush`, `loop`, `chase`, `stealth`, `heal` o `meta`, o abre **DBD Vault**.'
           )
           .setFooter({ text: 'RaT · Dead by Daylight' });
 

@@ -1,0 +1,138 @@
+[
+  {
+    "id": "gen-1",
+    "name": "Gen Rush Clásico",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "motores"],
+    "perks": ["Deja Vu", "Prove Thyself", "Hyperfocus", "Stake Out"],
+    "note": "Velocidad máxima de reparación y lectura de motores."
+  },
+  {
+    "id": "gen-2",
+    "name": "Solo Gen Rush",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "solo"],
+    "perks": ["Deja Vu", "Resilience", "Built to Last", "Visionary"],
+    "note": "Pensada para hacer motores sin depender del equipo."
+  },
+  {
+    "id": "gen-3",
+    "name": "ToolBox Rush",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "motores"],
+    "perks": ["Built to Last", "Streetwise", "Hyperfocus", "Fogwise"],
+    "note": "Exprimiendo cajas de herramientas al máximo."
+  },
+  {
+    "id": "gen-4",
+    "name": "Safe Gen Pressure",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "solo"],
+    "perks": ["Deja Vu", "Off the Record", "Resilience", "Overzealous"],
+    "note": "Presión de motores con protección tras el desenganche."
+  },
+  {
+    "id": "gen-5",
+    "name": "Skill Check Engine",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "motores"],
+    "perks": ["Hyperfocus", "Stake Out", "Fast Track", "Deja Vu"],
+    "note": "Acumula fichas en pruebas de habilidad grandes."
+  },
+  {
+    "id": "gen-6",
+    "name": "Co-op Gen Rush",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "motores"],
+    "perks": ["Prove Thyself", "Better Together", "Deja Vu", "Resilience"],
+    "note": "Ideal en SWF para terminar motores en dúo."
+  },
+  {
+    "id": "loop-1",
+    "name": "Loop Seguro",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "persecucion"],
+    "perks": ["Windows of Opportunity", "Lithe", "Resilience", "Off the Record"],
+    "note": "Lectura de tarimas/ventanas y distancia limpia."
+  },
+  {
+    "id": "loop-2",
+    "name": "Exhaustion Loop",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "persecucion"],
+    "perks": ["Balanced Landing", "Windows of Opportunity", "Adrenaline", "Decisive Strike"],
+    "note": "Aprovecha caídas y aguanta el final de partida."
+  },
+  {
+    "id": "loop-3",
+    "name": "Vault Speed",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "persecucion"],
+    "perks": ["Finesse", "Resilience", "Lithe", "Windows of Opportunity"],
+    "note": "Saltos rápidos en ventanas con respaldo de fatiga."
+  },
+  {
+    "id": "loop-4",
+    "name": "W-Key Runner",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "persecucion"],
+    "perks": ["Sprint Burst", "Vigil", "Windows of Opportunity", "Unbreakable"],
+    "note": "Rompe persecuciones temprano y recarga rápido."
+  },
+  {
+    "id": "loop-5",
+    "name": "Anti-Tunnel Loop",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "solo"],
+    "perks": ["Off the Record", "Dead Hard", "Windows of Opportunity", "DS"],
+    "note": "Aguanta focos directos del killer."
+  },
+  {
+    "id": "stealth-1",
+    "name": "Fantasma en Sombras",
+    "role": "survivor",
+    "archetypes": ["stealth", "sigilo"],
+    "perks": ["Lightweight", "Urban Evasion", "Calm Spirit", "Iron Will"],
+    "note": "Sin rastros, sin cuervos ni gritos."
+  },
+  {
+    "id": "stealth-2",
+    "name": "Engaño de Persecución",
+    "role": "survivor",
+    "archetypes": ["stealth", "sigilo", "loop"],
+    "perks": ["Quick & Quiet", "Head On", "Deception", "Lucky Star"],
+    "note": "Casilleros y fintas para perder línea de visión."
+  },
+  {
+    "id": "heal-1",
+    "name": "Médico de Campo",
+    "role": "survivor",
+    "archetypes": ["heal", "healing", "curacion", "support"],
+    "perks": ["We'll Make It", "Botany Knowledge", "Desperate Measures", "Empathy"],
+    "note": "Curaciones rápidas tras rescatar del gancho."
+  },
+  {
+    "id": "meta-1",
+    "name": "Meta General",
+    "role": "survivor",
+    "archetypes": ["meta", "solo", "polivalente"],
+    "perks": ["Adrenaline", "Off the Record", "Windows of Opportunity", "Unbreakable"],
+    "note": "Equilibrio sólido para casi cualquier partida."
+  },
+  {
+    "id": "killer-gen-1",
+    "name": "Gen Control Killer",
+    "role": "killer",
+    "archetypes": ["gen rush", "anti-gen", "control", "gen"],
+    "perks": ["Corrupt Intervention", "Scourge Hook: Pain Resonance", "Pop Goes the Weasel", "Deadlock"],
+    "note": "Frena el arranque y castiga motores avanzados."
+  },
+  {
+    "id": "killer-chase-1",
+    "name": "Chase Presión",
+    "role": "killer",
+    "archetypes": ["chase", "loop", "persecucion"],
+    "perks": ["Bamboozle", "Save the Best for Last", "Agitation", "Pain Resonance"],
+    "note": "Cierra ventanas y acorta persecuciones."
+  }
+]

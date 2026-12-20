@@ -14,6 +14,7 @@ const {
 
 const PREFIX = '!';
 const PORT = process.env.PORT || 3000;
+const BUILDS_PAGE_SIZE = 5;
 
 function sanitizeToken(raw = '') {
   return String(raw)
@@ -84,54 +85,133 @@ function findLocalAsset(subfolder, query) {
 }
 
 // ==========================================
-// Configuración de !dbdbuild (DBD Vault)
+// Configuración de !dbdbuild (arquetipos + fallback)
 // ==========================================
-const BUILD_ALIASES = {
+const ARCHETYPE_ALIASES = {
   gen: 'gen rush',
   gens: 'gen rush',
-  'gen rush': 'gen rush',
   motores: 'gen rush',
   motor: 'gen rush',
+  'gen build': 'gen rush',
+  'gen rush build': 'gen rush',
   chase: 'chase',
+  'chase build': 'chase',
   loop: 'loop',
   loops: 'loop',
-  stealth: 'stealth',
+  'loop build': 'loop',
   sigilo: 'stealth',
-  solo: 'solo queue',
-  'solo q': 'solo queue',
-  'solo queue': 'solo queue',
-  heal: 'healing',
-  healing: 'healing',
-  curacion: 'healing',
-  meta: 'meta',
-  polivalente: 'polivalente',
+  stealth: 'stealth',
+  curacion: 'heal',
+  healing: 'heal',
+  soporte: 'support',
+  'solo q': 'solo',
+  'solo queue': 'solo',
+  'anti gen': 'anti-gen',
+  'anti-gen': 'anti-gen',
 };
 
-function buildDbdVaultUrl(rawQuery = '', role = 'survivor') {
-  const cleaned = normalize(rawQuery)
+function parseRoleAndQuery(rawArgs = '') {
+  const trimmed = rawArgs.trim();
+  let roleFilter = null;
+  let queryText = trimmed;
+
+  if (/^(killer|kill)\b/i.test(trimmed)) {
+    roleFilter = 'killer';
+    queryText = trimmed.replace(/^(killer|kill)\b/i, '').trim();
+  } else if (/^(survivor|survi|surv|veri)\b/i.test(trimmed)) {
+    roleFilter = 'survivor';
+    queryText = trimmed.replace(/^(survivor|survi|surv|veri)\b/i, '').trim();
+  }
+
+  return { roleFilter, queryText };
+}
+
+function resolveArchetypeQuery(raw = '') {
+  const cleaned = normalize(raw)
     .replace(/\bbuild(s)?\b/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  return ARCHETYPE_ALIASES[cleaned] || cleaned;
+}
 
-  const mapped = BUILD_ALIASES[cleaned] || cleaned;
-  const params = new URLSearchParams();
-  if (role) params.set('role', role);
+function getMatchingBuilds(queryText, roleFilter) {
+  const builds = loadJsonSafe('data/builds.json', []);
+  const q = resolveArchetypeQuery(queryText);
 
-  return {
-    query: mapped,
-    url: `https://dbdvault.com/builds?${params.toString()}`,
-  };
+  return builds.filter((b) => {
+    if (roleFilter && b.role !== roleFilter) return false;
+    if (!q) return true;
+    const archs = (b.archetypes || []).map((a) => normalize(a));
+    const haystack = normalize([b.name, b.note, ...(b.perks || []), ...archs].join(' '));
+    return archs.some((a) => a.includes(q) || q.includes(a)) || haystack.includes(q);
+  });
+}
+
+function buildDbdVaultFallbackUrl(roleFilter) {
+  const role = roleFilter === 'killer' ? 'killer' : 'survivor';
+  const params = new URLSearchParams({ role });
+  return `https://dbdvault.com/builds?${params.toString()}`;
+}
+
+function buildBuildsEmbed({ queryLabel, roleFilter, items, page }) {
+  const totalPages = Math.max(1, Math.ceil(items.length / BUILDS_PAGE_SIZE));
+  const safePage = Math.min(Math.max(page, 0), totalPages - 1);
+  const slice = items.slice(
+    safePage * BUILDS_PAGE_SIZE,
+    safePage * BUILDS_PAGE_SIZE + BUILDS_PAGE_SIZE
+  );
+
+  const lines = slice.map((b, idx) => {
+    const n = safePage * BUILDS_PAGE_SIZE + idx + 1;
+    const perks = (b.perks || []).join(' · ');
+    return `**${n}. ${b.name}** *(${b.role})*\nPerks: \`${perks}\`\n${b.note || ''}`.trim();
+  });
+
+  const embed = new EmbedBuilder()
+    .setColor(roleFilter === 'killer' ? 15158332 : 3447003)
+    .setTitle(
+      queryLabel
+        ? `🧰 Builds · ${queryLabel}${roleFilter ? ` (${roleFilter})` : ''}`
+        : `🧰 Builds${roleFilter ? ` (${roleFilter})` : ''}`
+    )
+    .setDescription(lines.join('\n\n').slice(0, 4096))
+    .setFooter({
+      text: `Página ${safePage + 1}/${totalPages} · ${items.length} build(s) · RaT`,
+    });
+
+  const components = [];
+  if (totalPages > 1) {
+    components.push(
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId(`builds_prev:${safePage}:${roleFilter || 'all'}:${encodeURIComponent(queryLabel)}`)
+          .setLabel('◀ 5 anteriores')
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(safePage === 0),
+        new ButtonBuilder()
+          .setCustomId(`builds_next:${safePage}:${roleFilter || 'all'}:${encodeURIComponent(queryLabel)}`)
+          .setLabel('Siguientes 5 ▶')
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(safePage >= totalPages - 1)
+      )
+    );
+  }
+
+  return { embed, components };
 }
 
 // ==========================================
-// Frases para !rata
+// Frases para !rata (desde data/rata-phrases.json)
 // ==========================================
-const RATA_PHRASES = [
-  '🐀 ¡RaT está vivo y buscando quesito en los motores!',
-  '🐀 Presente. Alguien falló una prueba de habilidad...',
-  '🐀 Todo activo por aquí. ¿Listos para otra partida de DBD?',
-  '🐀 RaT en línea y vigilando la trampilla.',
+const DEFAULT_RATA_PHRASES = [
+  '🐀 Estoy aquí, no me jodas.',
+  '🐀 Sí, vivo. ¿Ahora me vas a dejar en paz o qué?',
 ];
+
+function getRataPhrases() {
+  const loaded = loadJsonSafe('data/rata-phrases.json', null);
+  return Array.isArray(loaded) && loaded.length > 0 ? loaded : DEFAULT_RATA_PHRASES;
+}
 
 // ==========================================
 // Deduplicación en memoria
@@ -161,6 +241,39 @@ client.once('clientReady', () => {
   console.log(`RaT conectado como ${client.user.tag}`);
 });
 
+client.on('interactionCreate', async (interaction) => {
+  try {
+    if (!interaction.isButton()) return;
+    const [action, pageStr, roleRaw, encodedQuery] = interaction.customId.split(':');
+    if (action !== 'builds_prev' && action !== 'builds_next') return;
+
+    const currentPage = Number(pageStr) || 0;
+    const nextPage = action === 'builds_next' ? currentPage + 1 : currentPage - 1;
+    const roleFilter = roleRaw === 'all' ? null : roleRaw;
+    const queryLabel = decodeURIComponent(encodedQuery || '');
+    const queryText = queryLabel === 'todas' ? '' : queryLabel;
+
+    const matches = getMatchingBuilds(queryText, roleFilter);
+    if (matches.length === 0) {
+      return interaction.update({
+        content: 'Ya no hay builds en este filtro para paginar.',
+        components: [],
+      });
+    }
+
+    const { embed, components } = buildBuildsEmbed({
+      queryLabel,
+      roleFilter,
+      items: matches,
+      page: nextPage,
+    });
+
+    await interaction.update({ embeds: [embed], components });
+  } catch (err) {
+    console.error('Error en interacción de botones:', err);
+  }
+});
+
 client.on('messageCreate', async (message) => {
   try {
     if (message.author.bot || !message.content.startsWith(PREFIX)) return;
@@ -173,46 +286,47 @@ client.on('messageCreate', async (message) => {
     // !rata
     // -------------------------
     if (command === 'rata') {
-      const phrase = RATA_PHRASES[Math.floor(Math.random() * RATA_PHRASES.length)];
+      const phrases = getRataPhrases();
+      const phrase = phrases[Math.floor(Math.random() * phrases.length)];
       return message.reply(phrase);
     }
 
     // -------------------------
-    // !dbdbuild [killer|survivor] <estilo/filtro>
+    // !dbdbuild [survi|survivor|killer] [estilo/filtro]
     // -------------------------
     if (command === 'dbdbuild') {
       const rawArgs = args.join(' ').trim();
+      const { roleFilter, queryText } = parseRoleAndQuery(rawArgs);
+      const matches = getMatchingBuilds(queryText, roleFilter);
 
-      let role = 'survivor';
-      let searchText = rawArgs;
-      if (/^killer\b/i.test(rawArgs)) {
-        role = 'killer';
-        searchText = rawArgs.replace(/^killer\b/i, '').trim();
-      } else if (/^survivor\b/i.test(rawArgs)) {
-        role = 'survivor';
-        searchText = rawArgs.replace(/^survivor\b/i, '').trim();
+      if (matches.length === 0) {
+        const fallbackUrl = buildDbdVaultFallbackUrl(roleFilter);
+        const embed = new EmbedBuilder()
+          .setColor(roleFilter === 'killer' ? 15158332 : 3447003)
+          .setTitle(`🔎 Sin builds locales para "${rawArgs || 'filtro'}"`)
+          .setDescription(
+            'No encontré coincidencias en `data/builds.json`. Prueba con `gen rush`, `loop`, `chase`, `stealth`, `heal` o `meta`, o abre **DBD Vault**.'
+          )
+          .setFooter({ text: 'RaT · Dead by Daylight' });
+
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder()
+            .setLabel('Abrir DBD Vault')
+            .setStyle(ButtonStyle.Link)
+            .setURL(fallbackUrl)
+        );
+
+        return message.reply({ embeds: [embed], components: [row] });
       }
 
-      const { query, url } = buildDbdVaultUrl(searchText, role);
+      const { embed, components } = buildBuildsEmbed({
+        queryLabel: queryText || 'todas',
+        roleFilter,
+        items: matches,
+        page: 0,
+      });
 
-      const embed = new EmbedBuilder()
-        .setColor(3447003)
-        .setTitle(query ? `🔎 Builds · "${query}" (${role})` : `📚 Builds de ${role}`)
-        .setDescription(
-          query
-            ? `Abre **DBD Vault**, pulsa **BUSCAR** (o \`/\`), ve a la pestaña **BUILDS** y escribe \`${query}\` para ver todas las builds de ese estilo (sin importar creador ni personaje).`
-            : `Explora las builds mejor valoradas para **${role}** en **DBD Vault**.`
-        )
-        .setFooter({ text: 'RaT · Dead by Daylight' });
-
-      const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setLabel('Ver builds en DBD Vault')
-          .setStyle(ButtonStyle.Link)
-          .setURL(url)
-      );
-
-      return message.reply({ embeds: [embed], components: [row] });
+      return message.reply({ embeds: [embed], components });
     }
 
     // -------------------------

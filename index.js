@@ -1,21 +1,20 @@
 require('dotenv').config();
+const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const http = require('http');
-const { Client, GatewayIntentBits, EmbedBuilder, AttachmentBuilder } = require('discord.js');
+const {
+  Client,
+  GatewayIntentBits,
+  EmbedBuilder,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  AttachmentBuilder,
+} = require('discord.js');
 
-// --- Servidor HTTP para Render ---
-const PORT = Number(process.env.PORT) || 3000;
-http
-  .createServer((req, res) => {
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('RaT DBD bot OK');
-  })
-  .listen(PORT, () => {
-    console.log(`Servidor HTTP escuchando en el puerto ${PORT}`);
-  });
+const PREFIX = '!';
+const PORT = process.env.PORT || 3000;
 
-// --- Sanitización de token ---
 function sanitizeToken(raw = '') {
   return String(raw)
     .replace(/^["']|["']$/g, '')
@@ -23,125 +22,133 @@ function sanitizeToken(raw = '') {
     .trim();
 }
 
-const token = sanitizeToken(process.env.DISCORD_TOKEN);
-if (!token) {
-  console.error('Falta DISCORD_TOKEN en las variables de entorno.');
-  process.exit(1);
-}
-
-// --- Enlaces directos por personaje en dbdvault.com ---
-function toUrlSlug(str = '') {
-  return String(str)
+function normalize(text = '') {
+  return String(text)
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-const DBD_URLS = {
-  root: 'https://dbdvault.com/builds',
-  survivor: (name) => `https://dbdvault.com/survivors/${toUrlSlug(name)}#builds`,
-  killer: (name) => `https://dbdvault.com/killers/${toUrlSlug(name)}#builds`,
-};
-
-// --- Datos locales (códigos) ---
-const CODES_FILE = path.join(__dirname, 'data', 'codes.json');
-
-function loadLocalCodes() {
-  if (!fs.existsSync(CODES_FILE)) {
-    return { updatedAt: null, codes: [] };
-  }
-
-  try {
-    const raw = fs.readFileSync(CODES_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    return {
-      updatedAt: parsed.updatedAt || null,
-      codes: Array.isArray(parsed.codes) ? parsed.codes : [],
-    };
-  } catch (err) {
-    console.error('Error al leer data/codes.json:', err.message);
-    return { updatedAt: null, codes: [] };
-  }
-}
-
-// --- Assets locales ---
-const DBD_DIR = path.join(__dirname, 'assets', 'dbd');
-const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif'];
-
-function normalizeText(str = '') {
-  return String(str)
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s:.-]/g, ' ')
-    .replace(/\s+/g, ' ')
     .trim();
 }
 
-function slugify(str = '') {
-  return normalizeText(str).replace(/[^a-z0-9]+/g, '');
+const token = sanitizeToken(process.env.DISCORD_TOKEN);
+if (!token) {
+  console.error('Falta DISCORD_TOKEN en las variables de entorno o en .env');
+  process.exit(1);
 }
 
-function listLocalAssets(subfolder) {
-  const dir = path.join(DBD_DIR, subfolder);
-  if (!fs.existsSync(dir)) return [];
+// ==========================================
+// Servidor HTTP (health check para Render)
+// ==========================================
+const server = http.createServer((req, res) => {
+  if (req.url === '/health' || req.url === '/') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok', bot: 'RaT', uptime: process.uptime() }));
+    return;
+  }
+  res.writeHead(404, { 'Content-Type': 'text/plain' });
+  res.end('Not Found');
+});
 
-  return fs
-    .readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isFile())
-    .map((d) => {
-      const ext = path.extname(d.name).toLowerCase();
-      if (!IMAGE_EXTS.includes(ext)) return null;
-      const baseName = path.basename(d.name, ext);
-      return {
-        filePath: path.join(dir, d.name),
-        fileName: d.name,
-        label: baseName.replace(/[_-]+/g, ' ').trim(),
-        slug: slugify(baseName),
-      };
-    })
-    .filter(Boolean);
+server.listen(PORT, () => {
+  console.log(`Health check HTTP activo en el puerto ${PORT}`);
+});
+
+// ==========================================
+// Utilidades de datos locales
+// ==========================================
+function loadJsonSafe(relativePath, fallback) {
+  try {
+    const fullPath = path.join(__dirname, relativePath);
+    if (!fs.existsSync(fullPath)) return fallback;
+    const raw = fs.readFileSync(fullPath, 'utf8').replace(/^\uFEFF/, '');
+    return JSON.parse(raw);
+  } catch (err) {
+    console.error(`Error cargando ${relativePath}:`, err.message);
+    return fallback;
+  }
 }
 
 function findLocalAsset(subfolder, query) {
-  const entries = listLocalAssets(subfolder);
-  const target = slugify(query);
-  if (!target || !entries.length) return null;
+  const dir = path.join(__dirname, 'assets', 'dbd', subfolder);
+  if (!fs.existsSync(dir)) return null;
 
-  return (
-    entries.find((e) => e.slug === target) ||
-    entries.find((e) => e.slug.includes(target) || target.includes(e.slug)) ||
-    null
-  );
+  const target = normalize(query);
+  if (!target) return null;
+
+  const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp|gif)$/i.test(f));
+  const exact = files.find((f) => normalize(path.parse(f).name) === target);
+  if (exact) return path.join(dir, exact);
+
+  const partial = files.find((f) => normalize(path.parse(f).name).includes(target));
+  return partial ? path.join(dir, partial) : null;
 }
 
-function buildAttachment(entry) {
-  if (!entry || !fs.existsSync(entry.filePath)) return null;
+// ==========================================
+// Configuración de !dbdbuild (DBD Vault)
+// ==========================================
+const BUILD_ALIASES = {
+  gen: 'gen rush',
+  gens: 'gen rush',
+  'gen rush': 'gen rush',
+  motores: 'gen rush',
+  motor: 'gen rush',
+  chase: 'chase',
+  loop: 'loop',
+  loops: 'loop',
+  stealth: 'stealth',
+  sigilo: 'stealth',
+  solo: 'solo queue',
+  'solo q': 'solo queue',
+  'solo queue': 'solo queue',
+  heal: 'healing',
+  healing: 'healing',
+  curacion: 'healing',
+  meta: 'meta',
+  polivalente: 'polivalente',
+};
+
+function buildDbdVaultUrl(rawQuery = '', role = 'survivor') {
+  const cleaned = normalize(rawQuery)
+    .replace(/\bbuild(s)?\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const mapped = BUILD_ALIASES[cleaned] || cleaned;
+  const params = new URLSearchParams();
+  if (role) params.set('role', role);
+
   return {
-    attachment: new AttachmentBuilder(entry.filePath, { name: entry.fileName }),
-    url: `attachment://${entry.fileName}`,
+    query: mapped,
+    url: `https://dbdvault.com/builds?${params.toString()}`,
   };
 }
 
-// --- Deduplicación de mensajes en memoria ---
-const seenMessages = new Map();
-const SEEN_TTL_MS = 60_000;
+// ==========================================
+// Frases para !rata
+// ==========================================
+const RATA_PHRASES = [
+  '🐀 ¡RaT está vivo y buscando quesito en los motores!',
+  '🐀 Presente. Alguien falló una prueba de habilidad...',
+  '🐀 Todo activo por aquí. ¿Listos para otra partida de DBD?',
+  '🐀 RaT en línea y vigilando la trampilla.',
+];
 
-function markMessageSeen(id) {
-  const now = Date.now();
-  if (seenMessages.size > 500) {
-    for (const [k, ts] of seenMessages.entries()) {
-      if (now - ts > SEEN_TTL_MS) seenMessages.delete(k);
-    }
-  }
-  if (seenMessages.has(id)) return false;
-  seenMessages.set(id, now);
+// ==========================================
+// Deduplicación en memoria
+// ==========================================
+const processedMessages = new Set();
+const DEDUP_TTL_MS = 30_000;
+
+function markProcessed(id) {
+  if (processedMessages.has(id)) return false;
+  processedMessages.add(id);
+  setTimeout(() => processedMessages.delete(id), DEDUP_TTL_MS).unref();
   return true;
 }
 
-// --- Cliente Discord ---
+// ==========================================
+// Cliente de Discord
+// ==========================================
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
@@ -150,198 +157,196 @@ const client = new Client({
   ],
 });
 
-client.once('clientReady', (c) => {
-  const killers = listLocalAssets('killers').length;
-  const survivors = listLocalAssets('survivors').length;
-  const perks = listLocalAssets('perks').length;
-  console.log(
-    `Bot encendido como ${c.user.tag} | assets: ${killers} killers, ${survivors} survivors, ${perks} perks`
-  );
+client.once('clientReady', () => {
+  console.log(`RaT conectado como ${client.user.tag}`);
 });
 
 client.on('messageCreate', async (message) => {
-  if (message.author.bot) return;
-  if (!message.content.startsWith('!')) return;
-  if (!markMessageSeen(message.id)) return;
+  try {
+    if (message.author.bot || !message.content.startsWith(PREFIX)) return;
+    if (!markProcessed(message.id)) return;
 
-  const withoutPrefix = message.content.slice(1).trim();
-  const spaceIdx = withoutPrefix.indexOf(' ');
-  const cmd = (spaceIdx === -1 ? withoutPrefix : withoutPrefix.slice(0, spaceIdx)).toLowerCase();
-  const arg = (spaceIdx === -1 ? '' : withoutPrefix.slice(spaceIdx + 1))
-    .replace(/^["']|["']$/g, '')
-    .trim();
+    const args = message.content.slice(PREFIX.length).trim().split(/\s+/);
+    const command = (args.shift() || '').toLowerCase();
 
-  if (cmd === 'dbdbuild') {
-    if (!arg) {
-      return message.reply('Uso: `!dbdbuild <nombre>` (ej. `!dbdbuild Leon` o `!dbdbuild Hag`).');
+    // -------------------------
+    // !rata
+    // -------------------------
+    if (command === 'rata') {
+      const phrase = RATA_PHRASES[Math.floor(Math.random() * RATA_PHRASES.length)];
+      return message.reply(phrase);
     }
 
-    const survivorMatch = findLocalAsset('survivors', arg);
-    const killerMatch = findLocalAsset('killers', arg);
-    const chosen = killerMatch || survivorMatch;
-    const role = killerMatch ? 'killer' : survivorMatch ? 'survivor' : null;
-    const queryLabel = chosen ? chosen.label : arg;
-    const url =
-      role === 'killer'
-        ? DBD_URLS.killer(queryLabel)
-        : role === 'survivor'
-          ? DBD_URLS.survivor(queryLabel)
-          : DBD_URLS.root;
+    // -------------------------
+    // !dbdbuild [killer|survivor] <estilo/filtro>
+    // -------------------------
+    if (command === 'dbdbuild') {
+      const rawArgs = args.join(' ').trim();
 
-    const att = buildAttachment(chosen);
-    const embed = new EmbedBuilder()
-      .setTitle(`Builds — ${queryLabel}`)
-      .setURL(url)
-      .setDescription(`Ver builds de **${queryLabel}** en [dbdvault.com](${url}).`)
-      .setFooter({ text: role ? `Catálogo local (${role})` : 'dbdvault.com' });
+      let role = 'survivor';
+      let searchText = rawArgs;
+      if (/^killer\b/i.test(rawArgs)) {
+        role = 'killer';
+        searchText = rawArgs.replace(/^killer\b/i, '').trim();
+      } else if (/^survivor\b/i.test(rawArgs)) {
+        role = 'survivor';
+        searchText = rawArgs.replace(/^survivor\b/i, '').trim();
+      }
 
-    if (att) embed.setThumbnail(att.url);
+      const { query, url } = buildDbdVaultUrl(searchText, role);
 
-    return message.reply({
-      embeds: [embed],
-      files: att ? [att.attachment] : [],
-    });
-  }
-
-  if (cmd === 'perks') {
-    const allPerks = listLocalAssets('perks');
-    if (!allPerks.length) {
-      return message.reply(`Consulta las perks en ${DBD_URLS.root}`);
-    }
-
-    const target = slugify(arg);
-    const matches = target
-      ? allPerks.filter((p) => p.slug.includes(target) || target.includes(p.slug))
-      : allPerks;
-
-    if (!matches.length) {
-      return message.reply(
-        `Sin coincidencias locales para **${arg}**. Revisa en ${DBD_URLS.root}`
-      );
-    }
-
-    const top = matches[0];
-    const att = buildAttachment(top);
-    const preview = matches
-      .slice(0, 15)
-      .map((p) => `• ${p.label}`)
-      .join('\n');
-
-    const embed = new EmbedBuilder()
-      .setTitle(arg ? `Perks — ${arg}` : 'Perks')
-      .setURL(DBD_URLS.root)
-      .setDescription(`${preview}\n\nMás detalles en [dbdvault.com](${DBD_URLS.root}).`)
-      .setFooter({ text: `${matches.length} coincidencia(s)` });
-
-    if (att) embed.setThumbnail(att.url);
-
-    return message.reply({
-      embeds: [embed],
-      files: att ? [att.attachment] : [],
-    });
-  }
-
-  if (cmd === 'survivor') {
-    if (!arg) {
-      return message.reply('Uso: `!survivor <nombre>` (ej. `!survivor Leon`).');
-    }
-
-    const entry = findLocalAsset('survivors', arg);
-    const queryLabel = entry ? entry.label : arg;
-    const url = DBD_URLS.survivor(queryLabel);
-    if (!entry) {
-      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${url}`);
-    }
-
-    const att = buildAttachment(entry);
-    const embed = new EmbedBuilder()
-      .setTitle(`Survivor — ${entry.label}`)
-      .setURL(url)
-      .setDescription(`Ver builds de **${entry.label}** en [dbdvault.com](${url}).`)
-      .setFooter({ text: 'assets/dbd/survivors' });
-
-    if (att) embed.setImage(att.url);
-
-    return message.reply({
-      embeds: [embed],
-      files: att ? [att.attachment] : [],
-    });
-  }
-
-  if (cmd === 'killer') {
-    if (!arg) {
-      return message.reply('Uso: `!killer <nombre>` (ej. `!killer Hag`).');
-    }
-
-    const entry = findLocalAsset('killers', arg);
-    const queryLabel = entry ? entry.label : arg;
-    const url = DBD_URLS.killer(queryLabel);
-    if (!entry) {
-      return message.reply(`Sin retrato local para **${arg}**. Revisa en ${url}`);
-    }
-
-    const att = buildAttachment(entry);
-    const embed = new EmbedBuilder()
-      .setTitle(`Killer — ${entry.label}`)
-      .setURL(url)
-      .setDescription(`Ver builds de **${entry.label}** en [dbdvault.com](${url}).`)
-      .setFooter({ text: 'assets/dbd/killers' });
-
-    if (att) embed.setImage(att.url);
-
-    return message.reply({
-      embeds: [embed],
-      files: att ? [att.attachment] : [],
-    });
-  }
-
-  if (cmd === 'dbdcodes') {
-    const { updatedAt, codes } = loadLocalCodes();
-    if (!codes.length) {
-      return message.reply('No hay códigos cargados en `data/codes.json` ahora mismo.');
-    }
-
-    const needle = arg.toLowerCase();
-    const filtered = needle
-      ? codes.filter(
-          (c) =>
-            String(c.code || '').toLowerCase().includes(needle) ||
-            String(c.reward || '').toLowerCase().includes(needle)
+      const embed = new EmbedBuilder()
+        .setColor(3447003)
+        .setTitle(query ? `🔎 Builds · "${query}" (${role})` : `📚 Builds de ${role}`)
+        .setDescription(
+          query
+            ? `Abre **DBD Vault**, pulsa **BUSCAR** (o \`/\`), ve a la pestaña **BUILDS** y escribe \`${query}\` para ver todas las builds de ese estilo (sin importar creador ni personaje).`
+            : `Explora las builds mejor valoradas para **${role}** en **DBD Vault**.`
         )
-      : codes;
+        .setFooter({ text: 'RaT · Dead by Daylight' });
 
-    if (!filtered.length) {
-      return message.reply(`Sin códigos que coincidan con **${arg}**.`);
-    }
-
-    const lines = filtered
-      .slice(0, 60)
-      .map(
-        (item) =>
-          `• \`${item.code}\` — ${item.reward || 'Recompensa'}${item.expires ? ` (${item.expires})` : ''}`
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setLabel('Ver builds en DBD Vault')
+          .setStyle(ButtonStyle.Link)
+          .setURL(url)
       );
 
-    const embed = new EmbedBuilder()
-      .setTitle('🎟️ Códigos de Dead by Daylight')
-      .setDescription(lines.join('\n'))
-      .setFooter({
-        text: updatedAt
-          ? `Actualizado: ${updatedAt} · Canjea en la tienda del juego`
-          : 'Canjea en la tienda del juego',
+      return message.reply({ embeds: [embed], components: [row] });
+    }
+
+    // -------------------------
+    // !dbdcodes [filtro]
+    // -------------------------
+    if (command === 'dbdcodes') {
+      const codes = loadJsonSafe('data/codes.json', []);
+      if (!Array.isArray(codes) || codes.length === 0) {
+        return message.reply('No se encontraron códigos en `data/codes.json`.');
+      }
+
+      const filter = normalize(args.join(' '));
+      const filtered = filter
+        ? codes.filter((c) => {
+            const haystack = normalize(
+              [c.code, c.reward, c.description, c.type, c.status].filter(Boolean).join(' ')
+            );
+            return haystack.includes(filter);
+          })
+        : codes;
+
+      if (filtered.length === 0) {
+        return message.reply(`No hay códigos que coincidan con **${args.join(' ')}**.`);
+      }
+
+      const preview = filtered.slice(0, 15);
+      const lines = preview.map((c) => {
+        const codeText = c.code ? `\`${c.code}\`` : '`SIN_CODIGO`';
+        const reward = c.reward || c.description || 'Recompensa disponible';
+        const badge = c.type || c.status ? ` *(${c.type || c.status})*` : '';
+        return `• ${codeText} — ${reward}${badge}`;
       });
 
-    return message.reply({ embeds: [embed] });
-  }
+      const embed = new EmbedBuilder()
+        .setColor(3447003)
+        .setTitle(filter ? `🎟️ Códigos DBD · "${args.join(' ')}"` : '🎟️ Códigos de Dead by Daylight')
+        .setDescription(lines.join('\n').slice(0, 4096))
+        .setFooter({
+          text:
+            filtered.length > preview.length
+              ? `Mostrando ${preview.length} de ${filtered.length} resultados · Usa un filtro más específico`
+              : `Total: ${filtered.length} código(s) · RaT`,
+        });
 
-  if (cmd === 'rata') {
-    const replies = [
-      'No me jodas, si estoy funcionando, vete a bañar.',
-      '¿Qué quieres, un café? Estoy vivo en Render y cargando builds, deja de picar teclas.',
-      'Aquí sigo en la alcantarilla. Si el Fog te anda mal no es mi culpa.',
-      'Sí jalo, we. Menos `!rata` y más meterte a la partida.',
-    ];
-    const pick = replies[Math.floor(Math.random() * replies.length)];
-    return message.reply(pick);
+      return message.reply({ embeds: [embed] });
+    }
+
+    // -------------------------
+    // !survivor <nombre>
+    // -------------------------
+    if (command === 'survivor') {
+      const query = args.join(' ').trim();
+      if (!query) return message.reply('Uso: `!survivor <nombre>`');
+
+      const assetPath = findLocalAsset('survivors', query);
+      const embed = new EmbedBuilder()
+        .setColor(3447003)
+        .setTitle(`🏃 Survivor: ${query}`)
+        .setFooter({ text: 'RaT · Dead by Daylight' });
+
+      if (assetPath) {
+        const fileName = path.basename(assetPath);
+        const file = new AttachmentBuilder(assetPath, { name: fileName });
+        embed.setImage(`attachment://${fileName}`);
+        return message.reply({ embeds: [embed], files: [file] });
+      }
+
+      embed.setDescription('No se encontró un retrato local en `assets/dbd/survivors/`.');
+      return message.reply({ embeds: [embed] });
+    }
+
+    // -------------------------
+    // !killer <nombre>
+    // -------------------------
+    if (command === 'killer') {
+      const query = args.join(' ').trim();
+      if (!query) return message.reply('Uso: `!killer <nombre>`');
+
+      const assetPath = findLocalAsset('killers', query);
+      const embed = new EmbedBuilder()
+        .setColor(15158332)
+        .setTitle(`🔪 Killer: ${query}`)
+        .setFooter({ text: 'RaT · Dead by Daylight' });
+
+      if (assetPath) {
+        const fileName = path.basename(assetPath);
+        const file = new AttachmentBuilder(assetPath, { name: fileName });
+        embed.setImage(`attachment://${fileName}`);
+        return message.reply({ embeds: [embed], files: [file] });
+      }
+
+      embed.setDescription('No se encontró un retrato local en `assets/dbd/killers/`.');
+      return message.reply({ embeds: [embed] });
+    }
+
+    // -------------------------
+    // !perks [filtro]
+    // -------------------------
+    if (command === 'perks') {
+      const dir = path.join(__dirname, 'assets', 'dbd', 'perks');
+      if (!fs.existsSync(dir)) {
+        return message.reply('No existe la carpeta `assets/dbd/perks/`.');
+      }
+
+      const filter = normalize(args.join(' '));
+      const allPerks = fs
+        .readdirSync(dir)
+        .filter((f) => /\.(png|jpe?g|webp|gif)$/i.test(f))
+        .map((f) => path.parse(f).name);
+
+      const matches = filter
+        ? allPerks.filter((name) => normalize(name).includes(filter))
+        : allPerks;
+
+      if (matches.length === 0) {
+        return message.reply(`No se encontraron perks con **${args.join(' ')}**.`);
+      }
+
+      const preview = matches.slice(0, 20);
+      const embed = new EmbedBuilder()
+        .setColor(3447003)
+        .setTitle(filter ? `🧩 Perks · "${args.join(' ')}"` : '🧩 Catálogo de Perks')
+        .setDescription(preview.map((p) => `• ${p}`).join('\n').slice(0, 4096))
+        .setFooter({
+          text:
+            matches.length > preview.length
+              ? `Mostrando ${preview.length} de ${matches.length} perks`
+              : `Total: ${matches.length} perk(s) · RaT`,
+        });
+
+      return message.reply({ embeds: [embed] });
+    }
+  } catch (err) {
+    console.error('Error procesando mensaje:', err);
   }
 });
 

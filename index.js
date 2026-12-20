@@ -11,6 +11,7 @@ const {
   ButtonStyle,
   AttachmentBuilder,
 } = require('discord.js');
+const dbdFun = require('./dbd-fun');
 
 const PREFIX = '!';
 const PORT = process.env.PORT || 3000;
@@ -37,9 +38,6 @@ if (!token) {
   process.exit(1);
 }
 
-// ==========================================
-// Servidor HTTP (health check para Render)
-// ==========================================
 const server = http.createServer((req, res) => {
   if (req.url === '/health' || req.url === '/') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -54,9 +52,6 @@ server.listen(PORT, () => {
   console.log(`Health check HTTP activo en el puerto ${PORT}`);
 });
 
-// ==========================================
-// Utilidades de datos locales
-// ==========================================
 function loadJsonSafe(relativePath, fallback) {
   try {
     const fullPath = path.join(__dirname, relativePath);
@@ -112,9 +107,6 @@ function findLocalAsset(subfolder, query) {
   return partial ? path.join(dir, partial) : null;
 }
 
-// ==========================================
-// Diccionario ES -> EN de perks (para subtexto)
-// ==========================================
 const PERK_ES_TO_EN = {
   'deja vu': 'Deja Vu',
   'demuestra tu valia': 'Prove Thyself',
@@ -167,9 +159,6 @@ function getPerkEnglish(perkEs, build, idx) {
   return PERK_ES_TO_EN[normalize(perkEs)] || null;
 }
 
-// ==========================================
-// Configuración de !dbdbuild (arquetipos + fallback)
-// ==========================================
 const ARCHETYPE_ALIASES = {
   gen: 'gen rush',
   gens: 'gen rush',
@@ -305,9 +294,6 @@ function buildBuildsEmbed({ queryLabel, roleFilter, items, page }) {
   return { embed, components };
 }
 
-// ==========================================
-// Frases para !rata (desde data/rata-phrases.json)
-// ==========================================
 const DEFAULT_RATA_PHRASES = [
   '🐀 Estoy aquí, no me jodas.',
   '🐀 Sí, vivo. ¿Ahora me vas a dejar en paz o qué?',
@@ -318,9 +304,6 @@ function getRataPhrases() {
   return Array.isArray(loaded) && loaded.length > 0 ? loaded : DEFAULT_RATA_PHRASES;
 }
 
-// ==========================================
-// Deduplicación en memoria
-// ==========================================
 const processedMessages = new Set();
 const DEDUP_TTL_MS = 30_000;
 
@@ -331,9 +314,6 @@ function markProcessed(id) {
   return true;
 }
 
-// ==========================================
-// Cliente de Discord
-// ==========================================
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
@@ -346,9 +326,19 @@ client.once('clientReady', () => {
   console.log(`RaT conectado como ${client.user.tag}`);
 });
 
+const funCtx = {
+  loadBuildsData,
+  perkEsToEn: PERK_ES_TO_EN,
+  getRataPhrases,
+};
+
 client.on('interactionCreate', async (interaction) => {
   try {
     if (!interaction.isButton()) return;
+
+    const handledFun = await dbdFun.handleFunInteraction(interaction, funCtx);
+    if (handledFun !== false) return;
+
     const [action, pageStr, roleRaw, encodedQuery] = interaction.customId.split(':');
     if (action !== 'builds_prev' && action !== 'builds_next') return;
 
@@ -381,24 +371,32 @@ client.on('interactionCreate', async (interaction) => {
 
 client.on('messageCreate', async (message) => {
   try {
-    if (message.author.bot || !message.content.startsWith(PREFIX)) return;
+    if (message.author.bot) return;
+
+    if (!message.content.startsWith(PREFIX)) {
+      await dbdFun.tryResolveQuizAnswer(message);
+      return;
+    }
+
     if (!markProcessed(message.id)) return;
 
     const args = message.content.slice(PREFIX.length).trim().split(/\s+/);
     const command = (args.shift() || '').toLowerCase();
 
-    // -------------------------
-    // !rata
-    // -------------------------
     if (command === 'rata') {
       const phrases = getRataPhrases();
       const phrase = phrases[Math.floor(Math.random() * phrases.length)];
       return message.reply(phrase);
     }
 
-    // -------------------------
-    // !dbdbuild [survi|survivor|killer] [estilo/filtro]
-    // -------------------------
+    if (command === 'ruleta') return dbdFun.handleRuleta(message, args, funCtx);
+    if (command === 'lobby') return dbdFun.handleLobby(message);
+    if (command === 'skillcheck') return dbdFun.handleSkillcheck(message);
+    if (command === 'quizperk') return dbdFun.handleQuizPerk(message);
+    if (command === 'encuesta') return dbdFun.handleEncuesta(message, args);
+    if (command === 'tilt') return dbdFun.handleTilt(message, getRataPhrases);
+    if (command === 'top') return dbdFun.handleTop(message);
+
     if (command === 'dbdbuild') {
       const rawArgs = args.join(' ').trim();
       const { roleFilter, queryText } = parseRoleAndQuery(rawArgs);
@@ -434,9 +432,6 @@ client.on('messageCreate', async (message) => {
       return message.reply({ embeds: [embed], components });
     }
 
-    // -------------------------
-    // !dbdcodes [filtro]
-    // -------------------------
     if (command === 'dbdcodes') {
       const codes = loadJsonSafe('data/codes.json', []);
       if (!Array.isArray(codes) || codes.length === 0) {
@@ -479,9 +474,6 @@ client.on('messageCreate', async (message) => {
       return message.reply({ embeds: [embed] });
     }
 
-    // -------------------------
-    // !survivor <nombre>
-    // -------------------------
     if (command === 'survivor') {
       const query = args.join(' ').trim();
       if (!query) return message.reply('Uso: `!survivor <nombre>`');
@@ -503,9 +495,6 @@ client.on('messageCreate', async (message) => {
       return message.reply({ embeds: [embed] });
     }
 
-    // -------------------------
-    // !killer <nombre>
-    // -------------------------
     if (command === 'killer') {
       const query = args.join(' ').trim();
       if (!query) return message.reply('Uso: `!killer <nombre>`');
@@ -527,9 +516,6 @@ client.on('messageCreate', async (message) => {
       return message.reply({ embeds: [embed] });
     }
 
-    // -------------------------
-    // !perks [filtro]
-    // -------------------------
     if (command === 'perks') {
       const dir = path.join(__dirname, 'assets', 'dbd', 'perks');
       if (!fs.existsSync(dir)) {

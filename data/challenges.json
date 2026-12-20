@@ -1,0 +1,39 @@
+{
+  "challenges": [
+    "No toques ningún motor hasta que cuelguen a alguien.",
+    "Prohibido tirar tarimas doradas; solo palés normales o casilleros.",
+    "Solo puedes curarte con botiquín o medkits del suelo; nada de auto-curas pasivas.",
+    "Si el killer te hace *mindgame* dos veces seguidas, te dejas golpear y cambias de loop.",
+    "Cero linternas/flashbangs: si ciegas, te quedas quieto 3 segundos.",
+    "En endgame, si abres puerta, te quedas a rescatar o mueres con dignidad."
+  ],
+  "tiltPhrases": [
+    "Me tunelearon en 12 segundos y el equipo ni tocó un gen.",
+    "El ping era de 300, juraría que ya había saltado la ventana.",
+    "Me comí un *hit* por Wi-Fi de alcantarilla.",
+    "El killer tenía *wallhack* natural, imposible.",
+    "Me dejaron morir en primera fase por andar farmeando."
+  ],
+  "killers": [
+    "Trapper",
+    "Wraith",
+    "Hillbilly",
+    "Nurse",
+    "Huntress",
+    "Blight",
+    "Wesker (Mastermind)",
+    "Oni",
+    "Deathslinger",
+    "Ghost Face"
+  ],
+  "realms": [
+    "MacMillan Estate",
+    "Autohaven Wreckers",
+    "Coldwind Farm",
+    "Crotus Prenn Asylum",
+    "Haddonfield",
+    "Léry's Memorial Institute",
+    "Midwich Elementary",
+    "Raccoon City Police Station"
+  ]
+}

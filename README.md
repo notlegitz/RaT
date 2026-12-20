@@ -1,8 +1,3 @@
-[readme.md](https://github.com/user-attachments/files/36606367/readme.md)
-<p align="center">
-  <img src="./ratskull%20(1).png" alt="RaT" width="220" />
-</p>
-
 <h1 align="center">RaT</h1>
 <p align="center">Bot de Discord especializado en Dead by Daylight (<code>discord.js</code>)</p>
 

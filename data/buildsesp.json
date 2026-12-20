@@ -5,6 +5,7 @@
     "role": "survivor",
     "archetypes": ["gen rush", "gen", "motores"],
     "perks": ["Déjà Vu", "Demuestra tu Valía", "Hiperconcentración", "Apostar"],
+    "perksEn": ["Deja Vu", "Prove Thyself", "Hyperfocus", "Stake Out"],
     "note": "Velocidad máxima de reparación y lectura de motores."
   },
   {
@@ -13,6 +14,7 @@
     "role": "survivor",
     "archetypes": ["gen rush", "gen", "solo"],
     "perks": ["Déjà Vu", "Resiliencia", "Construcción Duradera", "Clarividencia"],
+    "perksEn": ["Deja Vu", "Resilience", "Built to Last", "Visionary"],
     "note": "Pensada para hacer motores sin depender del equipo."
   },
   {
@@ -21,6 +23,7 @@
     "role": "survivor",
     "archetypes": ["gen rush", "gen", "motores"],
     "perks": ["Construcción Duradera", "Manitas", "Hiperconcentración", "Sabiduría de la Niebla"],
+    "perksEn": ["Built to Last", "Streetwise", "Hyperfocus", "Fogwise"],
     "note": "Exprimiendo cajas de herramientas al máximo."
   },
   {
@@ -29,6 +32,7 @@
     "role": "survivor",
     "archetypes": ["gen rush", "gen", "solo"],
     "perks": ["Déjà Vu", "Fuera de Registro", "Resiliencia", "Exceso de Celo"],
+    "perksEn": ["Deja Vu", "Off the Record", "Resilience", "Overzealous"],
     "note": "Presión de motores con protección tras el desenganche."
   },
   {
@@ -37,6 +41,115 @@
     "role": "survivor",
     "archetypes": ["gen rush", "gen", "motores"],
     "perks": ["Hiperconcentración", "Apostar", "Vía Rápida", "Déjà Vu"],
+    "perksEn": ["Hyperfocus", "Stake Out", "Fast Track", "Deja Vu"],
     "note": "Acumula fichas en pruebas de habilidad grandes."
+  },
+  {
+    "id": "gen-6",
+    "name": "Co-op Gen Rush",
+    "role": "survivor",
+    "archetypes": ["gen rush", "gen", "motores"],
+    "perks": ["Demuestra tu Valía", "Mejor Juntos", "Déjà Vu", "Resiliencia"],
+    "perksEn": ["Prove Thyself", "Better Together", "Deja Vu", "Resilience"],
+    "note": "Ideal en SWF para terminar motores en dúo."
+  },
+  {
+    "id": "loop-1",
+    "name": "Loop Seguro",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "persecucion"],
+    "perks": ["Ventanas de Oportunidad", "Agilidad", "Resiliencia", "Fuera de Registro"],
+    "perksEn": ["Windows of Opportunity", "Lithe", "Resilience", "Off the Record"],
+    "note": "Lectura de tarimas/ventanas y distancia limpia."
+  },
+  {
+    "id": "loop-2",
+    "name": "Exhaustion Loop",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "persecucion"],
+    "perks": ["Aterrizaje Equilibrado", "Ventanas de Oportunidad", "Adrenalina", "Golpe Decisivo"],
+    "perksEn": ["Balanced Landing", "Windows of Opportunity", "Adrenaline", "Decisive Strike"],
+    "note": "Aprovecha caídas y aguanta el final de partida."
+  },
+  {
+    "id": "loop-3",
+    "name": "Vault Speed",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "persecucion"],
+    "perks": ["Destreza", "Resiliencia", "Agilidad", "Ventanas de Oportunidad"],
+    "perksEn": ["Finesse", "Resilience", "Lithe", "Windows of Opportunity"],
+    "note": "Saltos rápidos en ventanas con respaldo de fatiga."
+  },
+  {
+    "id": "loop-4",
+    "name": "W-Key Runner",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "persecucion"],
+    "perks": ["Carrera Explosiva", "Vigilancia", "Ventanas de Oportunidad", "Inquebrantable"],
+    "perksEn": ["Sprint Burst", "Vigil", "Windows of Opportunity", "Unbreakable"],
+    "note": "Rompe persecuciones temprano y recarga rápido."
+  },
+  {
+    "id": "loop-5",
+    "name": "Anti-Tunnel Loop",
+    "role": "survivor",
+    "archetypes": ["loop", "chase", "solo"],
+    "perks": ["Fuera de Registro", "Dead Hard", "Ventanas de Oportunidad", "Golpe Decisivo"],
+    "perksEn": ["Off the Record", "Dead Hard", "Windows of Opportunity", "Decisive Strike"],
+    "note": "Aguanta focos directos del killer."
+  },
+  {
+    "id": "stealth-1",
+    "name": "Fantasma en Sombras",
+    "role": "survivor",
+    "archetypes": ["stealth", "sigilo"],
+    "perks": ["Peso Ligero", "Evasión Urbana", "Espíritu Calmado", "Voluntad de Hierro"],
+    "perksEn": ["Lightweight", "Urban Evasion", "Calm Spirit", "Iron Will"],
+    "note": "Sin rastros, sin cuervos ni gritos."
+  },
+  {
+    "id": "stealth-2",
+    "name": "Engaño de Persecución",
+    "role": "survivor",
+    "archetypes": ["stealth", "sigilo", "loop"],
+    "perks": ["Rápido y Silencioso", "De Frente", "Engaño", "Estrella de la Suerte"],
+    "perksEn": ["Quick & Quiet", "Head On", "Deception", "Lucky Star"],
+    "note": "Casilleros y fintas para perder línea de visión."
+  },
+  {
+    "id": "heal-1",
+    "name": "Médico de Campo",
+    "role": "survivor",
+    "archetypes": ["heal", "healing", "curacion", "support"],
+    "perks": ["Nos Hará Salir Adelante", "Conocimiento Botánico", "Medidas Desesperadas", "Empatía"],
+    "perksEn": ["We'll Make It", "Botany Knowledge", "Desperate Measures", "Empathy"],
+    "note": "Curaciones rápidas tras rescatar del gancho."
+  },
+  {
+    "id": "meta-1",
+    "name": "Meta General",
+    "role": "survivor",
+    "archetypes": ["meta", "solo", "polivalente"],
+    "perks": ["Adrenalina", "Fuera de Registro", "Ventanas de Oportunidad", "Inquebrantable"],
+    "perksEn": ["Adrenaline", "Off the Record", "Windows of Opportunity", "Unbreakable"],
+    "note": "Equilibrio sólido para casi cualquier partida."
+  },
+  {
+    "id": "killer-gen-1",
+    "name": "Gen Control Killer",
+    "role": "killer",
+    "archetypes": ["gen rush", "anti-gen", "control", "gen"],
+    "perks": ["Intervención Corrupta", "Azote: Resonancia del Dolor", "Estalla la Comadreja", "Callejón sin Salida"],
+    "perksEn": ["Corrupt Intervention", "Scourge Hook: Pain Resonance", "Pop Goes the Weasel", "Deadlock"],
+    "note": "Frena el arranque y castiga motores avanzados."
+  },
+  {
+    "id": "killer-chase-1",
+    "name": "Chase Presión",
+    "role": "killer",
+    "archetypes": ["chase", "loop", "persecucion"],
+    "perks": ["Desarmar", "Guardar lo Mejor para el Final", "Agitación", "Azote: Resonancia del Dolor"],
+    "perksEn": ["Bamboozle", "Save the Best for Last", "Agitation", "Scourge Hook: Pain Resonance"],
+    "note": "Cierra ventanas y acorta persecuciones."
   }
 ]

@@ -17,6 +17,9 @@ const PREFIX = '!';
 const PORT = process.env.PORT || 3000;
 const BUILDS_PAGE_SIZE = 5;
 
+const COLOR_RED = 0xe74c3c; // 15158332
+const COLOR_BLUE = 3447003;
+
 function sanitizeToken(raw = '') {
   return String(raw)
     .replace(/^["']|["']$/g, '')
@@ -38,6 +41,9 @@ if (!token) {
   process.exit(1);
 }
 
+// ==========================================
+// Servidor HTTP (health check para Render)
+// ==========================================
 const server = http.createServer((req, res) => {
   if (req.url === '/health' || req.url === '/') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -52,6 +58,9 @@ server.listen(PORT, () => {
   console.log(`Health check HTTP activo en el puerto ${PORT}`);
 });
 
+// ==========================================
+// Utilidades de datos locales
+// ==========================================
 function loadJsonSafe(relativePath, fallback) {
   try {
     const fullPath = path.join(__dirname, relativePath);
@@ -107,6 +116,9 @@ function findLocalAsset(subfolder, query) {
   return partial ? path.join(dir, partial) : null;
 }
 
+// ==========================================
+// Diccionario ES -> EN de perks (para subtexto)
+// ==========================================
 const PERK_ES_TO_EN = {
   'deja vu': 'Deja Vu',
   'demuestra tu valia': 'Prove Thyself',
@@ -159,6 +171,9 @@ function getPerkEnglish(perkEs, build, idx) {
   return PERK_ES_TO_EN[normalize(perkEs)] || null;
 }
 
+// ==========================================
+// Configuración de !dbdbuild (arquetipos + fallback)
+// ==========================================
 const ARCHETYPE_ALIASES = {
   gen: 'gen rush',
   gens: 'gen rush',
@@ -262,7 +277,7 @@ function buildBuildsEmbed({ queryLabel, roleFilter, items, page }) {
   });
 
   const embed = new EmbedBuilder()
-    .setColor(roleFilter === 'killer' ? 15158332 : 3447003)
+    .setColor(roleFilter === 'killer' ? COLOR_RED : COLOR_BLUE)
     .setTitle(
       queryLabel
         ? `🧰 Builds · ${queryLabel}${roleFilter ? ` (${roleFilter})` : ''}`
@@ -294,6 +309,31 @@ function buildBuildsEmbed({ queryLabel, roleFilter, items, page }) {
   return { embed, components };
 }
 
+// ==========================================
+// Changelog (raya roja)
+// ==========================================
+function buildChangelogEmbed(customNote = '') {
+  const sections = [
+    '• **`!dbdbuild` con arquetipos y paginación:** 5 builds por página desde `data/buildsesp.json`, perks en ES con subtexto EN y fallback a DBD Vault.',
+    '• **`!rata` recargado:** más de 100 frases aleatorias desde `data/rata-phrases.json`.',
+    '• **Minijuegos y sala (`dbd-fun.js`):** `!ruleta`, `!lobby`, `!skillcheck`, `!quizperk`, `!encuesta`, `!tilt` y `!top`.',
+  ];
+
+  if (customNote) {
+    sections.push(`• **Nota:** ${customNote}`);
+  }
+
+  return new EmbedBuilder()
+    .setColor(COLOR_RED)
+    .setTitle('📋 Changelog · RaT (Dead by Daylight)')
+    .setDescription(sections.join('\n'))
+    .setTimestamp()
+    .setFooter({ text: 'RaT · Actualización' });
+}
+
+// ==========================================
+// Frases para !rata (desde data/rata-phrases.json)
+// ==========================================
 const DEFAULT_RATA_PHRASES = [
   '🐀 Estoy aquí, no me jodas.',
   '🐀 Sí, vivo. ¿Ahora me vas a dejar en paz o qué?',
@@ -304,6 +344,9 @@ function getRataPhrases() {
   return Array.isArray(loaded) && loaded.length > 0 ? loaded : DEFAULT_RATA_PHRASES;
 }
 
+// ==========================================
+// Deduplicación en memoria
+// ==========================================
 const processedMessages = new Set();
 const DEDUP_TTL_MS = 30_000;
 
@@ -314,6 +357,9 @@ function markProcessed(id) {
   return true;
 }
 
+// ==========================================
+// Cliente de Discord
+// ==========================================
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
@@ -383,6 +429,11 @@ client.on('messageCreate', async (message) => {
     const args = message.content.slice(PREFIX.length).trim().split(/\s+/);
     const command = (args.shift() || '').toLowerCase();
 
+    if (command === 'changelog') {
+      const note = args.join(' ').trim();
+      return message.reply({ embeds: [buildChangelogEmbed(note)] });
+    }
+
     if (command === 'rata') {
       const phrases = getRataPhrases();
       const phrase = phrases[Math.floor(Math.random() * phrases.length)];
@@ -405,7 +456,7 @@ client.on('messageCreate', async (message) => {
       if (matches.length === 0) {
         const fallbackUrl = buildDbdVaultFallbackUrl(roleFilter);
         const embed = new EmbedBuilder()
-          .setColor(roleFilter === 'killer' ? 15158332 : 3447003)
+          .setColor(roleFilter === 'killer' ? COLOR_RED : COLOR_BLUE)
           .setTitle(`🔎 Sin builds locales para "${rawArgs || 'filtro'}"`)
           .setDescription(
             'No encontré coincidencias en `data/buildsesp.json`. Revisa que el JSON tenga builds de ese estilo o abre **DBD Vault**.'
@@ -461,7 +512,7 @@ client.on('messageCreate', async (message) => {
       });
 
       const embed = new EmbedBuilder()
-        .setColor(3447003)
+        .setColor(COLOR_BLUE)
         .setTitle(filter ? `🎟️ Códigos DBD · "${args.join(' ')}"` : '🎟️ Códigos de Dead by Daylight')
         .setDescription(lines.join('\n').slice(0, 4096))
         .setFooter({
@@ -480,7 +531,7 @@ client.on('messageCreate', async (message) => {
 
       const assetPath = findLocalAsset('survivors', query);
       const embed = new EmbedBuilder()
-        .setColor(3447003)
+        .setColor(COLOR_BLUE)
         .setTitle(`🏃 Survivor: ${query}`)
         .setFooter({ text: 'RaT · Dead by Daylight' });
 
@@ -501,7 +552,7 @@ client.on('messageCreate', async (message) => {
 
       const assetPath = findLocalAsset('killers', query);
       const embed = new EmbedBuilder()
-        .setColor(15158332)
+        .setColor(COLOR_RED)
         .setTitle(`🔪 Killer: ${query}`)
         .setFooter({ text: 'RaT · Dead by Daylight' });
 
@@ -538,7 +589,7 @@ client.on('messageCreate', async (message) => {
 
       const preview = matches.slice(0, 20);
       const embed = new EmbedBuilder()
-        .setColor(3447003)
+        .setColor(COLOR_BLUE)
         .setTitle(filter ? `🧩 Perks · "${args.join(' ')}"` : '🧩 Catálogo de Perks')
         .setDescription(preview.map((p) => `• ${p}`).join('\n').slice(0, 4096))
         .setFooter({

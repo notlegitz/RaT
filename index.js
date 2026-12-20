@@ -69,10 +69,32 @@ function loadJsonSafe(relativePath, fallback) {
   }
 }
 
+function flattenBuildsPayload(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (payload && typeof payload === 'object') {
+    if (Array.isArray(payload.builds)) return payload.builds;
+    const out = [];
+    for (const [key, val] of Object.entries(payload)) {
+      if (Array.isArray(val)) {
+        for (const item of val) {
+          if (item && typeof item === 'object') {
+            out.push({
+              ...item,
+              archetypes: Array.isArray(item.archetypes) ? item.archetypes : [key],
+            });
+          }
+        }
+      }
+    }
+    return out;
+  }
+  return [];
+}
+
 function loadBuildsData() {
-  const esp = loadJsonSafe('data/buildsesp.json', null);
-  if (Array.isArray(esp)) return esp;
-  return loadJsonSafe('data/builds.json', []);
+  const esp = flattenBuildsPayload(loadJsonSafe('data/buildsesp.json', null));
+  if (esp.length > 0) return esp;
+  return flattenBuildsPayload(loadJsonSafe('data/builds.json', []));
 }
 
 function findLocalAsset(subfolder, query) {
@@ -200,12 +222,22 @@ function getMatchingBuilds(queryText, roleFilter) {
   const q = resolveArchetypeQuery(queryText);
 
   return builds.filter((b) => {
-    if (roleFilter && b.role !== roleFilter) return false;
+    const role = normalize(b.role || '');
+    if (roleFilter && role && role !== roleFilter) return false;
     if (!q) return true;
-    const perksEs = b.perks || [];
+
+    const perksEs = Array.isArray(b.perks) ? b.perks : [];
     const perksEn = perksEs.map((p, i) => getPerkEnglish(p, b, i)).filter(Boolean);
-    const archs = (b.archetypes || []).map((a) => normalize(a));
-    const haystack = normalize([b.name, b.note, ...perksEs, ...perksEn, ...archs].join(' '));
+    const archs = [
+      ...(Array.isArray(b.archetypes) ? b.archetypes : []),
+      ...(Array.isArray(b.tags) ? b.tags : []),
+      b.category,
+      b.style,
+    ]
+      .filter(Boolean)
+      .map((a) => normalize(a));
+
+    const haystack = normalize([b.name, b.note, b.description, ...perksEs, ...perksEn, ...archs].join(' '));
     return archs.some((a) => a.includes(q) || q.includes(a)) || haystack.includes(q);
   });
 }
@@ -226,20 +258,16 @@ function buildBuildsEmbed({ queryLabel, roleFilter, items, page }) {
 
   const lines = slice.map((b, idx) => {
     const n = safePage * BUILDS_PAGE_SIZE + idx + 1;
-    const perksEs = b.perks || [];
+    const perksEs = Array.isArray(b.perks) ? b.perks : [];
     const perksEn = perksEs.map((p, i) => getPerkEnglish(p, b, i) || p);
-    const roleTag = b.role === 'killer' ? 'Killer' : 'Survivor';
+    const roleTag = normalize(b.role) === 'killer' ? 'Killer' : 'Survivor';
 
     const esLine = perksEs.length ? `**${perksEs.join(' · ')}**` : '*Sin perks*';
     const enLine = perksEn.length ? `-# EN: ${perksEn.join(' · ')}` : '';
-    const noteLine = b.note ? `-# ${b.note}` : '';
+    const noteText = b.note || b.description || '';
+    const noteLine = noteText ? `-# ${noteText}` : '';
 
-    return [
-      `**${n}. ${b.name}** · *${roleTag}*`,
-      esLine,
-      enLine,
-      noteLine,
-    ]
+    return [`**${n}. ${b.name || 'Build'}** · *${roleTag}*`, esLine, enLine, noteLine]
       .filter(Boolean)
       .join('\n');
   });
@@ -382,7 +410,7 @@ client.on('messageCreate', async (message) => {
           .setColor(roleFilter === 'killer' ? 15158332 : 3447003)
           .setTitle(`🔎 Sin builds locales para "${rawArgs || 'filtro'}"`)
           .setDescription(
-            'No encontré coincidencias en `data/buildsesp.json`. Prueba con `gen rush`, `loop`, `chase`, `stealth`, `heal` o `meta`, o abre **DBD Vault**.'
+            'No encontré coincidencias en `data/buildsesp.json`. Revisa que el JSON tenga builds de ese estilo o abre **DBD Vault**.'
           )
           .setFooter({ text: 'RaT · Dead by Daylight' });
 

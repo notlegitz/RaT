@@ -1,0 +1,37 @@
+{
+  "channelId": "1498232750673760347",
+  "mentionEveryone": true,
+  "color": 3447003,
+  "authorName": "Publicado por RaT",
+  "authorIconUrl": "",
+  "thumbnailUrl": "",
+  "title": "RAT CHANGELOG",
+  "heading": "## Changelog · v2.0.0 (19/12)",
+  "footer": "RaT · Dead by Daylight",
+  "sections": [
+    {
+      "title": "### 🎟️ Nuevos comandos",
+      "items": [
+        "**!dbdcodes [filtro]**: muestra los códigos activos y permanentes de **Dead by Daylight**. Si agregas una palabra después del comando, filtra por código o recompensa (ej. !dbdcodes sangre, !dbdcodes permanente).",
+        "**!rata**: check rápido para comprobar que el bot está activo (con frases aleatorias)."
+      ]
+    },
+    {
+      "title": "### 🎮 Comandos de Dead by Daylight",
+      "items": [
+        "**!dbdbuild <nombre>**: consulta builds y enlaces rápidos de personajes.",
+        "**!survivor <nombre>**: ficha del survivor con su retrato.",
+        "**!killer <nombre>**: ficha del killer con su retrato.",
+        "**!perks [filtro]**: búsqueda rápida en el catálogo de perks (puedes filtrar por nombre o palabra clave)."
+      ]
+    },
+    {
+      "title": "### ⚡ Mejoras y novedades",
+      "items": [
+        "**Códigos siempre a mano**: catálogo integrado con códigos temporales y permanentes, sin depender de páginas externas ni redirecciones.",
+        "**Imágenes más consistentes**: retratos y perks cargados de forma directa para respuestas más rápidas y estables.",
+        "**Documentación pública**: Términos de Servicio y Política de Privacidad listos para la publicación del bot."
+      ]
+    }
+  ]
+}

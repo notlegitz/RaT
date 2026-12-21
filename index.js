@@ -12,6 +12,12 @@ const {
   AttachmentBuilder,
 } = require('discord.js');
 const dbdFun = require('./dbd-fun');
+const {
+  handleMessageXp,
+  getLeaderboard,
+  loadLevels,
+  xpForNextLevel,
+} = require('./levels');
 
 const PREFIX = '!';
 const PORT = process.env.PORT || 3000;
@@ -317,6 +323,7 @@ function buildChangelogEmbed(customNote = '') {
     '• **`!dbdbuild` con arquetipos y paginación:** 5 builds por página desde `data/buildsesp.json`, perks en ES con subtexto EN y fallback a DBD Vault.',
     '• **`!rata` recargado:** más de 100 frases aleatorias desde `data/rata-phrases.json`.',
     '• **Minijuegos y sala (`dbd-fun.js`):** `!ruleta`, `!lobby`, `!skillcheck`, `!quizperk`, `!encuesta`, `!tilt` y `!top`.',
+    '• **Niveles por actividad (`levels.js`):** XP por mensaje, recompensas cada 5 niveles con roles de killers y comandos `!nivel` / `!leaderboard`.',
   ];
 
   if (customNote) {
@@ -418,16 +425,66 @@ client.on('interactionCreate', async (interaction) => {
 client.on('messageCreate', async (message) => {
   try {
     if (message.author.bot) return;
+    if (!markProcessed(message.id)) return;
+
+    // XP por actividad en servidor (no bloquea comandos ni quiz)
+    if (message.guild) {
+      const levelUp = await handleMessageXp(message);
+      if (levelUp) {
+        const displayName = message.member?.displayName || message.author.username;
+        const text = levelUp.unlockedTitle
+          ? `🩸 **${displayName}** ha subido al **nivel ${levelUp.level}**, ¡has obtenido el título de **${levelUp.unlockedTitle}**!`
+          : `⬆️ **${displayName}** ha subido al **nivel ${levelUp.level}**.`;
+        await message.channel.send(text).catch(() => null);
+      }
+    }
 
     if (!message.content.startsWith(PREFIX)) {
       await dbdFun.tryResolveQuizAnswer(message);
       return;
     }
 
-    if (!markProcessed(message.id)) return;
-
     const args = message.content.slice(PREFIX.length).trim().split(/\s+/);
     const command = (args.shift() || '').toLowerCase();
+
+    if (command === 'nivel') {
+      if (!message.guild) return message.reply('Este comando solo funciona en servidores.');
+      const guildData = loadLevels()[message.guild.id] || {};
+      const targetUser = message.mentions.users.first() || message.author;
+      const stats = guildData[targetUser.id] || { level: 1, xp: 0, messages: 0 };
+      const needed = xpForNextLevel(stats.level);
+
+      const embed = new EmbedBuilder()
+        .setColor(COLOR_RED)
+        .setTitle(`🩸 Nivel de ${targetUser.username}`)
+        .setDescription(
+          `• **Nivel:** ${stats.level}\n• **XP:** ${stats.xp} / ${needed}\n• **Mensajes:** ${stats.messages}`
+        )
+        .setFooter({ text: 'RaT · Recompensas cada 5 niveles' });
+
+      return message.reply({ embeds: [embed] });
+    }
+
+    if (command === 'leaderboard' || command === 'topnivel') {
+      if (!message.guild) return message.reply('Este comando solo funciona en servidores.');
+      const top = getLeaderboard(message.guild.id, 10);
+      if (!top.length) {
+        return message.reply('Aún no hay actividad registrada en el leaderboard.');
+      }
+
+      const lines = top.map(
+        (entry, i) =>
+          `${i + 1}. <@${entry.userId}> — Nivel **${entry.level}** (${entry.xp} XP · ${entry.messages} msgs)`
+      );
+
+      const embed = new EmbedBuilder()
+        .setColor(COLOR_RED)
+        .setTitle('🏆 Leaderboard · RaT')
+        .setDescription(lines.join('\n').slice(0, 4096))
+        .setFooter({ text: 'RaT · Escalera de Killers' });
+
+      return message.reply({ embeds: [embed] });
+    }
 
     if (command === 'changelog') {
       const note = args.join(' ').trim();

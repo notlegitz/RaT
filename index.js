@@ -672,6 +672,22 @@ client.on('messageCreate', async (message) => {
   }
 });
 
+console.log('BOOT check:', {
+  cwd: process.cwd(),
+  hasToken: Boolean(token),
+  tokenLen: token.length,
+  hasDbdFun: typeof dbdFun?.handleRuleta,
+  hasLevels: typeof handleMessageXp,
+});
+
+setTimeout(() => {
+  console.log('WATCHDOG 10s:', {
+    user: client.user?.tag || null,
+    readyAt: client.readyAt || null,
+    wsStatus: client.ws?.status ?? null,
+  });
+}, 10_000).unref();
+
 client.login(token).catch((err) => {
   console.error('Error al iniciar sesión en Discord:', err);
   process.exit(1);

@@ -372,11 +372,20 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildMembers,
   ],
 });
 
 client.once('clientReady', () => {
   console.log(`RaT conectado como ${client.user.tag}`);
+});
+
+client.on('error', (err) => {
+  console.error('Error del cliente de Discord:', err);
+});
+
+process.on('unhandledRejection', (err) => {
+  console.error('UnhandledRejection:', err);
 });
 
 const funCtx = {

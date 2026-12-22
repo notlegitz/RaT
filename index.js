@@ -723,12 +723,19 @@ setTimeout(() => {
   });
 }, 25_000).unref();
 
-const loginPromise = client.login(token);
-const loginTimeout = new Promise((_, reject) =>
-  setTimeout(() => reject(new Error('client.login TIMEOUT tras 20s')), 20_000)
-);
+(async () => {
+  try {
+    const res = await fetch('https://discord.com/api/v10/users/@me', {
+      headers: { Authorization: `Bot ${token}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    const data = await res.json().catch(() => ({}));
+    console.log('REST check:', res.status, data?.username || data?.message || '');
+  } catch (err) {
+    console.error('REST check ERROR:', err?.message || err);
+  }
+})();
 
-Promise.race([loginPromise, loginTimeout]).catch((err) => {
+client.login(token).catch((err) => {
   console.error('Error al iniciar sesión en Discord:', err);
-  process.exit(1);
 });

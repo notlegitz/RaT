@@ -380,6 +380,21 @@ client.once('clientReady', () => {
   console.log(`RaT conectado como ${client.user.tag}`);
 });
 
+client.on('debug', (msg) => {
+  if (
+    msg.includes('Token') ||
+    msg.includes('WS') ||
+    msg.includes('Shard') ||
+    msg.includes('Connect') ||
+    msg.includes('Identify') ||
+    msg.includes('Heartbeat') ||
+    msg.includes('Close') ||
+    msg.includes('Invalid')
+  ) {
+    console.log('DBG:', msg);
+  }
+});
+
 client.on('error', (err) => {
   console.error('Error del cliente de Discord:', err);
 });
@@ -700,7 +715,20 @@ setTimeout(() => {
   });
 }, 10_000).unref();
 
-client.login(token).catch((err) => {
+setTimeout(() => {
+  console.log('WATCHDOG 25s:', {
+    user: client.user?.tag || null,
+    readyAt: client.readyAt || null,
+    wsStatus: client.ws?.status ?? null,
+  });
+}, 25_000).unref();
+
+const loginPromise = client.login(token);
+const loginTimeout = new Promise((_, reject) =>
+  setTimeout(() => reject(new Error('client.login TIMEOUT tras 20s')), 20_000)
+);
+
+Promise.race([loginPromise, loginTimeout]).catch((err) => {
   console.error('Error al iniciar sesión en Discord:', err);
   process.exit(1);
 });

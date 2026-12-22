@@ -384,6 +384,18 @@ client.on('error', (err) => {
   console.error('Error del cliente de Discord:', err);
 });
 
+client.on('shardError', (err) => {
+  console.error('shardError:', err);
+});
+
+client.on('shardDisconnect', (event, id) => {
+  console.warn(`shardDisconnect (id=${id}, code=${event?.code}):`, event?.reason || '');
+});
+
+client.on('invalidated', () => {
+  console.error('Sesión de Discord invalidada.');
+});
+
 process.on('unhandledRejection', (err) => {
   console.error('UnhandledRejection:', err);
 });
